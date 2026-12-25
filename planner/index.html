@@ -1,0 +1,1688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f6fc">
+<meta name="description" content="Plan events, organise tasks and track project progress in Weekline.">
+<title>Weekline — Personal Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ba0'/%3E%3Cpath d='M8 10l3 12 5-8 5 8 3-12' stroke='%23d9eaff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f2f6fc;
+  --white: #fff;
+  --ink: #162b49;
+  --muted: #4d607a;
+  --line: #dce6f3;
+  --blue: #1d4ba0;
+  --blue-dark: #173875;
+  --blue-tint: #d9eaff;
+  --soft: #e8f0fe;
+  --event: #296ccb;
+  --task: #89521f;
+  --radius: 17px;
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }
+[hidden] { display: none !important; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid #3479dc; outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.shell { display: grid; grid-template-columns: 214px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { background: #f9fbff; border-right: 1px solid var(--line); padding: 25px 14px 18px; display: flex; flex-direction: column; gap: 34px; height: 100vh; position: sticky; top: 0; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; font-size: 1.28rem; line-height: 1.05; font-weight: 750; letter-spacing: -.045em; }
+.brand-mark { background: var(--blue); color: var(--blue-tint); border-radius: 11px; width: 37px; height: 37px; display: grid; place-items: center; }
+.brand-mark svg { width: 23px; height: 23px; }
+.brand small, .profile small { display: block; margin-top: 5px; color: var(--muted); font-size: .75rem; font-weight: 500; letter-spacing: 0; }
+nav, .sidebar-bottom { display: grid; gap: 5px; }
+.nav-link { width: 100%; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: flex; align-items: center; gap: 10px; padding: 11px 12px; font-weight: 650; font-size: .91rem; text-align: left; }
+.nav-link:hover, .nav-link.active { background: var(--soft); color: var(--blue); }
+.nav-link.active { box-shadow: inset 3px 0 #487eda; }
+.sidebar-bottom { margin-top: auto; }
+.profile { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); margin-top: 9px; padding: 15px 8px 3px; }
+.profile strong { font-size: .88rem; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #deebff; color: var(--blue); font-size: .9rem; font-weight: 720; }
+.topbar { height: 69px; padding: 0 clamp(18px, 3vw, 44px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #f9fbff; }
+.breadcrumb, .top-tools, .timezone { display: flex; align-items: center; gap: 11px; }
+.breadcrumb, .timezone { color: var(--muted); font-size: .875rem; }
+.breadcrumb strong { color: var(--ink); }
+.slash { color: #7789a1; }
+.top-tools { gap: 19px; }
+.timezone { gap: 6px; white-space: nowrap; }
+.timezone svg { width: .95rem; height: .95rem; }
+.button { border: 1px solid var(--line); border-radius: 9px; min-height: 39px; padding: 7px 12px; background: var(--white); color: var(--ink); font-weight: 650; font-size: .875rem; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.button:hover { background: #edf4ff; }
+.button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.button.primary:hover { background: var(--blue-dark); }
+.button.icon { width: 36px; min-height: 36px; padding: 0; }
+.button.quiet { background: transparent; color: var(--blue); }
+.button.quiet:hover { background: var(--soft); }
+.button.danger { color: #993b2b; }
+.content { max-width: 1660px; margin: 0 auto; padding: 26px clamp(18px, 3vw, 44px) 36px; }
+.content:has(.calendar-layout) { max-width: none; }
+.hero { position: relative; overflow: hidden; isolation: isolate; background: var(--blue); color: #fff; border-radius: var(--radius); display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 153px; padding: 23px 27px; margin-bottom: 23px; }
+.hero::before, .hero::after { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%; }
+.hero::before { width: 440px; height: 440px; border: 1px solid #b8d7ff30; box-shadow: 0 0 0 22px #b8d7ff1c, 0 0 0 44px #b8d7ff19, 0 0 0 66px #b8d7ff12, 0 0 0 88px #b8d7ff10; right: -140px; top: -125px; }
+.hero::after { width: 280px; height: 280px; border: 1px solid #b8d7ff32; right: -30px; top: -33px; }
+.hero-date { color: var(--blue-tint); font-size: .875rem; font-weight: 680; letter-spacing: .015em; margin-bottom: 6px; }
+h1 { font-size: clamp(2rem, 3.6vw, 2.85rem); letter-spacing: -.055em; line-height: 1.08; font-weight: 740; }
+.hero-copy p:last-child { margin-top: 8px; color: #e3edff; font-size: .9375rem; }
+.metrics { display: flex; gap: 8px; flex-shrink: 0; }
+.metric { min-width: 104px; min-height: 74px; text-align: left; padding: 10px 12px; display: grid; gap: 3px; background: #132e64a6; color: #fff; border: 1px solid #bfd7ff47; border-radius: 10px; }
+.metric:hover { background: #142f66; }
+.metric strong { color: var(--blue-tint); font-size: 1.5rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.metric span { font-size: .8125rem; }
+.calendar-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19px; align-items: start; }
+.calendar-layout > [data-panel="calendar"],
+.calendar-layout:has([data-panel="calendar"]:nth-child(2)) > .panel { grid-column: 1 / -1; }
+.panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.button.panel-grip { cursor: grab; touch-action: none; color: var(--muted); }
+.button.panel-grip:active, .is-reordering, .is-reordering * { cursor: grabbing; }
+.is-reordering { user-select: none; }
+.panel.reorder-source { opacity: .68; }
+.panel.reorder-target { outline: 3px solid var(--event); outline-offset: 3px; }
+.panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 5px #2547850a; }
+.calendar-toolbar { padding: 16px 17px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.calendar-toolbar h2, .panel-heading h2 { font-size: 1.21rem; line-height: 1.2; letter-spacing: -.032em; }
+.calendar-controls, .segmented, .legend { display: flex; align-items: center; gap: 5px; }
+.segmented { background: #edf3fc; border-radius: 9px; padding: 3px; }
+.segmented button { border: 1px solid transparent; color: var(--muted); background: transparent; border-radius: 7px; font-size: .875rem; padding: 5px 9px; font-weight: 620; }
+.segmented button[aria-pressed="true"] { border-color: var(--line); background: white; color: var(--blue); box-shadow: 0 1px 2px #233f7812; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day-heading { text-align: center; color: var(--muted); background: #f0f5fd; border-block: 1px solid var(--line); padding: 8px 2px; font-size: .875rem; font-weight: 640; }
+.cell { min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 83px; padding: 4px; background: white; }
+.week-grid .cell { min-height: 225px; }
+.cell:nth-child(7n) { border-right: 0; }
+.cell.outside { background: #f8faff; }
+.cell.selected { background: #eaf3ff; box-shadow: inset 0 0 0 1.5px #9cbcec; }
+.date-button { width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: space-between; border-radius: 7px; min-height: 28px; font-weight: 650; font-size: .875rem; }
+.date-button:hover { background: #e2edff; }
+.date-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; }
+.outside .date-number { color: #5e7190; }
+.date-button[aria-current="date"] .date-number { background: var(--blue); color: white; }
+.entry { border: 0; position: relative; margin-top: 3px; display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; border-radius: 5px; padding: 3px 5px; font-size: .75rem; font-weight: 650; }
+.entry.event { color: #1a4f9e; background: #e1edff; }
+.entry.task { color: #754015; background: #faecd9; }
+.entry-time { font-variant-numeric: tabular-nums; margin-right: .35em; }
+.entry.done { text-decoration: line-through; }
+.entry:hover { filter: brightness(.93); }
+.more { padding: 3px 5px; margin-top: 2px; text-align: left; width: 100%; background: transparent; border: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.legend { padding: 10px 17px; gap: 15px; color: var(--muted); font-size: .8125rem; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--event); display: inline-block; flex: 0 0 auto; }
+.dot.task { background: var(--task); }
+.panel-heading { padding: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.panel-heading p { color: var(--muted); font-size: .875rem; margin-top: 4px; }
+.rail-body { padding: 13px 16px 16px; display: grid; gap: 8px; }
+.empty { padding: 18px 12px; text-align: center; color: var(--muted); }
+.empty .empty-icon { display: grid; place-items: center; width: 39px; height: 39px; margin: 0 auto 8px; color: var(--blue); border-radius: 11px; background: var(--soft); }
+.empty strong { display: block; margin-bottom: 5px; font-size: .9375rem; color: var(--ink); }
+.empty p { line-height: 1.5; font-size: .875rem; }
+.empty .button { margin-top: 11px; }
+.list-panel .empty { padding: 42px 15px; }
+.item-row { display: flex; align-items: center; gap: 9px; padding: 8px; background: #f4f8ff; border-radius: 8px; min-width: 0; }
+.item-row:hover { background: #edf4ff; }
+.item-text { border: 0; background: transparent; padding: 0; text-align: left; color: var(--ink); flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.item-text strong { display: block; font-size: .91rem; font-weight: 680; }
+.item-text small { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.35; margin-top: 3px; }
+.item-row.is-done strong { text-decoration: line-through; }
+.check { width: 19px; height: 19px; flex: 0 0 19px; display: grid; place-items: center; border-radius: 5px; background: white; padding: 0; border: 1px solid #96acd0; color: var(--blue); }
+.check[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: white; }
+.check svg { width: 14px; height: 14px; }
+.project-link { width: 100%; border: 0; border-radius: 8px; background: transparent; padding: 7px 4px; color: var(--ink); text-align: left; }
+.project-link:hover { background: var(--soft); }
+.project-line { display: flex; align-items: center; gap: 7px; font-size: .875rem; font-weight: 660; }
+.project-line span:nth-child(2) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.progress { height: 7px; width: 100%; border-radius: 10px; appearance: none; border: 0; overflow: hidden; background: #e6eefb; accent-color: var(--project-color, var(--blue)); }
+.progress::-webkit-progress-bar { background: #e6eefb; }
+.progress::-webkit-progress-value { background: var(--project-color, var(--blue)); border-radius: 10px; }
+.progress::-moz-progress-bar { background: var(--project-color, var(--blue)); border-radius: 10px; }
+.section-title { margin: 0 0 20px; }
+.section-title p { margin-top: 7px; color: var(--muted); }
+.section-title h1 { font-size: clamp(2rem, 4vw, 2.7rem); }
+.filters { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.filters label { min-width: 130px; }
+.filters select { min-height: 36px; padding-block: 4px; }
+.task-list { display: grid; gap: 7px; padding: 14px; }
+.task-list .item-row { min-height: 52px; padding: 10px 12px; }
+.priority { border-radius: 6px; padding: 3px 6px; font-size: .75rem; background: #faecd9; color: #754015; white-space: nowrap; }
+.overdue { color: #a43f2a; font-weight: 680; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.project-card { padding: 17px; display: grid; gap: 11px; align-content: start; }
+.project-card h2 { font-size: 1.2rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.project-card .intro { display: flex; align-items: center; gap: 8px; }
+.project-card p { color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.project-card .value { font-size: 1.65rem; line-height: 1; }
+.project-card .project-meta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.project-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 3px; }
+dialog { width: min(510px, calc(100% - 24px)); border: 1px solid var(--line); border-radius: var(--radius); padding: 19px; color: var(--ink); max-height: calc(100dvh - 28px); box-shadow: 0 20px 70px #15294e36; }
+dialog::backdrop { background: #172d51a3; }
+.dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.dialog-heading h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+.edit-form, .dialog-body { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; color: var(--ink); font-weight: 650; font-size: .875rem; min-width: 0; }
+input:not([type="file"]), select, textarea { width: 100%; min-height: 40px; padding: 7px 9px; background: #f7faff; color: var(--ink); border: 1px solid #cfddf0; border-radius: 8px; }
+select { appearance: none; padding-right: 29px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%234d607a' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+textarea { resize: vertical; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.dialog-actions .danger { margin-right: auto; }
+.dialog-body p { line-height: 1.55; color: var(--muted); }
+.toast { position: fixed; right: 18px; bottom: 17px; max-width: min(400px, calc(100% - 36px)); background: var(--blue-dark); color: white; padding: 11px 15px; border-radius: 9px; z-index: 5; box-shadow: 0 3px 13px #172d5160; }
+@media (max-width: 1180px) { .calendar-layout { gap: 13px; } .shell { grid-template-columns: 175px minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .shell { display: block; padding-bottom: 62px; }
+  .sidebar { position: fixed; z-index: 3; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; justify-content: center; gap: 2px; padding: 5px 8px max(5px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); }
+  .sidebar nav { display: flex; flex: 3; justify-content: space-around; }
+  .sidebar-bottom { flex: 1; margin: 0; }
+  .sidebar .brand, .sidebar .profile { display: none; }
+  .nav-link { flex: 1; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 3px; font-size: .8rem; }
+  .nav-link.active { box-shadow: none; }
+  .topbar { height: 57px; }
+  .content { padding-top: 15px; }
+  .hero { align-items: flex-start; flex-direction: column; gap: 12px; padding: 17px; margin-bottom: 14px; }
+  .metrics { width: 100%; }
+  .metric { min-width: 0; flex: 1; min-height: 57px; padding: 7px; }
+  .metric strong { font-size: 1.2rem; }
+  .timezone { display: none; }
+  .toast { bottom: 72px; }
+}
+@media (max-width: 480px) {
+  .content { padding-inline: 9px; }
+  .topbar { padding-inline: 13px; }
+  .calendar-toolbar { padding-inline: 9px; }
+  .calendar-toolbar h2 { font-size: 1rem; }
+  .calendar-controls { gap: 3px; }
+  .calendar-controls .button { padding-inline: 5px; min-height: 32px; }
+  .calendar-controls .button.icon { width: 27px; }
+  .segmented button { padding-inline: 4px; }
+  .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+  .cell { padding: 2px; min-height: 66px; }
+  .entry { padding-inline: 3px; }
+  .day-heading { font-size: .8rem; }
+}
+
+.sync-button.has-error { color: #9b3c28; }
+.sync-help { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.sync-help a { color: var(--blue); font-weight: 650; }
+.sync-status { color: var(--ink); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sync-status:empty { display: none; }
+dialog[aria-busy="true"] form { cursor: progress; }
+@media (max-width: 450px) {
+  .top-tools { gap: 7px; }
+  .breadcrumb span { display: none; }
+}
+
+@media (min-width: 701px) {
+  .shell.is-sidebar-collapsed { grid-template-columns: 70px minmax(0, 1fr); }
+  .is-sidebar-collapsed .sidebar { padding-inline: 9px; }
+  .is-sidebar-collapsed .brand, .is-sidebar-collapsed .profile,
+  .is-sidebar-collapsed .nav-link { padding-inline: 0; justify-content: center; }
+  .is-sidebar-collapsed .brand > :last-child, .is-sidebar-collapsed .profile > :last-child,
+  .is-sidebar-collapsed .nav-label { display: none; }
+}
+@media (max-width: 700px) {
+  .button.sidebar-toggle { display: none; }
+}
+
+.task-custom-fields { padding: 11px; border: 1px solid var(--line); border-radius: 9px; }
+.custom-fields-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.custom-fields-heading h3 { font-size: .9rem; }
+.custom-fields-list { display: grid; gap: 9px; }
+.custom-fields-list:not(:empty) { margin-top: 9px; }
+.task-column-draft { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 8px; }
+.task-column-draft .button { min-height: 40px; }
+.task-table-scroll { overflow-x: auto; }
+.task-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+.task-table th, .task-table td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.task-table th { min-width: 125px; max-width: 220px; overflow-wrap: anywhere; background: var(--soft); }
+.task-table th:first-child { min-width: 220px; }
+.task-table td { max-width: 290px; overflow-wrap: anywhere; }
+.task-table tr:last-child td { border-bottom: 0; }
+.blank-value { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark" data-icon="brand"></span><span>Weekline<small>Personal planner</small></span></div>
+    <nav id="nav" aria-label="Main navigation">
+      <button type="button" class="nav-link active" data-view="calendar" aria-label="Calendar" title="Calendar" aria-current="page"><span data-icon="calendar"></span><span class="nav-label">Calendar</span></button>
+      <button type="button" class="nav-link" data-view="tasks" aria-label="Tasks" title="Tasks"><span data-icon="checklist"></span><span class="nav-label">Tasks</span></button>
+      <button type="button" class="nav-link" data-view="projects" aria-label="Projects" title="Projects"><span data-icon="layers"></span><span class="nav-label">Projects</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" class="nav-link" data-action="backup" aria-label="Backup" title="Backup"><span data-icon="archive"></span><span class="nav-label">Backup</span></button>
+      <div class="profile"><span class="avatar">C</span><span><strong>Chris</strong><small>Personal workspace</small></span></div>
+    </div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <button type="button" class="button icon sidebar-toggle" id="sidebar-toggle" data-action="toggle-sidebar" aria-label="Collapse sidebar" title="Collapse sidebar" aria-controls="sidebar" aria-expanded="true"><span data-icon="sidebar"></span></button><span>Workspace</span><span class="slash">/</span><strong id="current-view">Calendar</strong></div>
+      <div class="top-tools">
+        <button type="button" class="button quiet sync-button" data-action="cloud" id="sync-button" aria-label="Supabase sync"><span data-icon="cloud"></span><span id="sync-label">Sync</span></button>
+        <span class="timezone"><span data-icon="clock"></span>Malaysia time</span>
+        <button type="button" class="button primary" data-action="new"><span data-icon="plus"></span><span id="new-label">New item</span></button>
+      </div>
+    </header>
+    <div class="content">
+      <div id="screen"></div>
+    </div>
+  </main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+"use strict";
+
+const weeklineSupabase = Object.freeze({
+  url: "https://famawgwpbrpfkkegutll.supabase.co",
+  key: "sb_publishable_7d9i9JtztPbm9KAr9SFJbQ_dVGZqD7C"
+});
+
+class SupabasePlanner {
+  static storageKey = "weekline.supabase.session.v1";
+
+  static configuration(url, key) {
+    let project;
+    try { project = new URL(url.trim()); }
+    catch { throw new Error("Enter your Supabase project URL."); }
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(project.origin)
+        || project.username || project.password || project.pathname !== "/" || project.search || project.hash) {
+      throw new Error("Enter the HTTPS project URL ending in .supabase.co.");
+    }
+    const publicKey = key.trim();
+    let anon = false;
+    if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(publicKey)) {
+      try { anon = JSON.parse(atob(publicKey.split(".")[1].replaceAll("-", "+").replaceAll("_", "/"))).role === "anon"; }
+      catch { /* Supabase also accepts the newer publishable key format. */ }
+    }
+    if (!anon && !/^sb_publishable_[\w-]+$/.test(publicKey)) {
+      throw new Error("Use the publishable key or the legacy anon key from Supabase.");
+    }
+    return { url: project.origin, key: publicKey };
+  }
+
+  static restore() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.storageKey));
+      if (!stored) return null;
+      const configuration = this.configuration(stored.url, stored.key);
+      if (!stored.session?.refresh_token || !stored.session?.access_token || !stored.session?.user?.id) return null;
+      return new this(configuration, stored.session);
+    } catch {
+      return null;
+    }
+  }
+
+  constructor(configuration, session = null) {
+    this.configuration = configuration;
+    this.session = session;
+  }
+
+  get cacheKey() {
+    return `weekline.supabase.cache.v1:${this.configuration.url}:${this.session.user.id}`;
+  }
+
+  async request(path, { token, method = "GET", values, preferences } = {}) {
+    const headers = { apikey: this.configuration.key };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (values) headers["Content-Type"] = "application/json";
+    if (preferences) headers.Prefer = preferences;
+    let response;
+    try {
+      response = await fetch(this.configuration.url + path, {
+        method, headers, cache: "no-store", redirect: "error",
+        body: values ? JSON.stringify(values) : undefined,
+        signal: AbortSignal.timeout(12000)
+      });
+    } catch {
+      throw new Error("Supabase is unreachable. Check your connection and retry.");
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (["PGRST205", "42P01"].includes(body?.code)) {
+        throw new Error("Weekline’s table is missing. Run the setup SQL in this Supabase project, then retry.");
+      }
+      if (response.status === 401 && !path.startsWith("/auth/")) {
+        const error = new Error("Your Supabase session expired. Sign in again from Sync.");
+        error.status = response.status;
+        throw error;
+      }
+      const error = new Error(body?.msg || body?.message || body?.error_description || `Supabase returned status ${response.status}.`);
+      error.status = response.status;
+      error.code = body?.error_code || body?.code;
+      throw error;
+    }
+    return body;
+  }
+
+  remember() {
+    localStorage.setItem(SupabasePlanner.storageKey, JSON.stringify({ ...this.configuration, session: this.session }));
+  }
+
+  async login(email, password) {
+    try {
+      const session = await this.request("/auth/v1/token?grant_type=password", { method: "POST", values: { email, password } });
+      this.session = this.checkedSession(session);
+    } catch (error) {
+      if (error.code === "invalid_credentials" || /^invalid login credentials$/i.test(error.message)) {
+        throw new Error("Supabase rejected the email or password. Use an account from this project’s Authentication → Users, or create an account if you’re new to this project.");
+      }
+      throw error;
+    }
+  }
+
+  async signUp(email, password) {
+    const response = await this.request("/auth/v1/signup", { method: "POST", values: { email, password } });
+    if (!response?.access_token) return false;
+    this.session = this.checkedSession(response);
+    return true;
+  }
+
+  checkedSession(session) {
+    if (!session?.user?.id || !session?.refresh_token || !session?.access_token) {
+      throw new Error("Supabase did not return a valid sign-in session.");
+    }
+    const expiresAt = session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 0);
+    return { ...session, expires_at: expiresAt };
+  }
+
+  async token(retryToken) {
+    const openSession = SupabasePlanner.restore();
+    if (openSession?.configuration.url === this.configuration.url && openSession.session.user.id === this.session.user.id) {
+      this.session = openSession.session;
+    }
+    if (this.session.access_token !== retryToken && this.session.expires_at > Date.now() / 1000 + 60) {
+      return this.session.access_token;
+    }
+    const refresh = async () => {
+      const stored = SupabasePlanner.restore();
+      if (stored?.configuration.url === this.configuration.url && stored.session.user.id === this.session.user.id
+          && stored.session.access_token !== retryToken && stored.session.expires_at > Date.now() / 1000 + 60) {
+        this.session = stored.session;
+        return this.session.access_token;
+      }
+      const fresh = await this.request("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST", values: { refresh_token: this.session.refresh_token }
+      }).catch(error => {
+        if (!error.status || error.status >= 500 || error.status === 429) throw error;
+        throw new Error("Your Supabase session expired. Sign in again from Sync.");
+      });
+      this.session = this.checkedSession(fresh);
+      this.remember();
+      return this.session.access_token;
+    };
+    return navigator.locks ? navigator.locks.request(this.cacheKey + ":auth", refresh) : refresh();
+  }
+
+  async authenticated(path, options) {
+    const token = await this.token();
+    try {
+      return await this.request(path, { ...options, token });
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      return this.request(path, { ...options, token: await this.token(token) });
+    }
+  }
+
+  async read() {
+    const user = encodeURIComponent(this.session.user.id);
+    const rows = await this.authenticated(`/rest/v1/weekline_planners?user_id=eq.${user}&select=revision,document`);
+    if (!Array.isArray(rows)) throw new Error("Supabase returned an unexpected planner response.");
+    return rows[0] ?? null;
+  }
+
+  async write(revision, document) {
+    const user = this.session.user.id;
+    const query = revision ? `&user_id=eq.${encodeURIComponent(user)}&revision=eq.${revision}` : "";
+    const values = { revision: revision + 1, document };
+    if (!revision) values.user_id = user;
+    try {
+      const rows = await this.authenticated(`/rest/v1/weekline_planners?select=revision,document${query}`, {
+        method: revision ? "PATCH" : "POST", values, preferences: "return=representation"
+      });
+      if (!Array.isArray(rows)) throw new Error("Supabase returned an unexpected planner response.");
+      return rows[0] ?? null;
+    } catch (error) {
+      if (!revision && error.status === 409) return null;
+      throw error;
+    }
+  }
+
+  async signOut() {
+    try {
+      const token = this.session.access_token;
+      await this.request("/auth/v1/logout?scope=local", { method: "POST", token });
+    } finally {
+      localStorage.removeItem(SupabasePlanner.storageKey);
+      localStorage.removeItem(this.cacheKey);
+    }
+  }
+}
+</script>
+<script>
+"use strict";
+
+const icons = {
+  brand: '<path d="m3 6 4 12 5-8 5 8 4-12"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  grip: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
+  checklist: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m7 9 1.5 1.5L11 8m2 2h4m-10 5 1.5 1.5L11 14m2 2h4"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  cloud: '<path d="M7 18a4 4 0 1 1 .7-7.9 5.5 5.5 0 0 1 10.5.5 3.8 3.8 0 0 1-.2 7.4H7Z"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 4h4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  prev: '<path d="m15 6-6 6 6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  check: '<path d="m4 12 5 5L20 6"/>'
+};
+
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+document.querySelectorAll("[data-icon]").forEach(mark => { mark.innerHTML = icon(mark.dataset.icon); });
+
+const screen = document.querySelector("#screen");
+const dialog = document.querySelector("#dialog");
+const importFile = document.querySelector("#import-file");
+const toast = document.querySelector("#toast");
+const storageKey = "weekline.planner.v1";
+const layoutKey = "weekline.layout.v1";
+const panelNames = { calendar: "Calendar", agenda: "Agenda", projects: "Project progress" };
+const defaultPanelOrder = Object.keys(panelNames);
+
+function loadLayout() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(layoutKey));
+    const order = saved?.order;
+    if (Array.isArray(order) && order.length === defaultPanelOrder.length && defaultPanelOrder.every(panel => order.includes(panel))) {
+      return { order, sidebarCollapsed: saved.sidebarCollapsed === true };
+    }
+  } catch { /* Use the initial layout when browser preferences are unavailable. */ }
+  return { order: defaultPanelOrder, sidebarCollapsed: false };
+}
+
+let dashboardLayout = loadLayout();
+
+function applySidebar() {
+  const collapsed = dashboardLayout.sidebarCollapsed;
+  const toggle = document.querySelector("#sidebar-toggle");
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  document.querySelector(".shell").classList.toggle("is-sidebar-collapsed", collapsed);
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-label", label);
+  toggle.title = label;
+}
+
+function saveLayout() {
+  try { localStorage.setItem(layoutKey, JSON.stringify(dashboardLayout)); }
+  catch { message("Layout updated for this session. Browser storage is unavailable."); }
+}
+
+function movePanel(panel, index) {
+  const order = dashboardLayout.order.filter(item => item !== panel);
+  order.splice(index, 0, panel);
+  dashboardLayout = { ...dashboardLayout, order };
+  saveLayout();
+  render();
+  screen.querySelector(`[data-grip="${panel}"]`)?.focus();
+}
+
+function panelGrip(panel) {
+  return `<button type="button" class="button icon panel-grip" data-action="arrange-panel" data-grip="${panel}" aria-label="Move ${panelNames[panel]}" title="Drag to reorder or click for move options">${icon("grip")}</button>`;
+}
+
+function arrangePanel(panel) {
+  const index = dashboardLayout.order.indexOf(panel);
+  showDialog("Move " + panelNames[panel], `<div class="dialog-body">
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" data-action="move-panel" data-panel-id="${panel}" data-index="${index - 1}" ${index === 0 ? "disabled" : ""}>Move earlier</button>
+      <button type="button" class="button quiet" data-action="move-panel" data-panel-id="${panel}" data-index="${index + 1}" ${index === dashboardLayout.order.length - 1 ? "disabled" : ""}>Move later</button>
+    </div>
+  </div>`);
+}
+
+let panelDrag = null;
+let suppressGripClick = false;
+
+screen.addEventListener("pointerdown", event => {
+  const grip = event.target.closest("[data-grip]");
+  if (!grip || !event.isPrimary || event.button !== 0) return;
+  suppressGripClick = false;
+  const source = grip.closest("[data-panel]");
+  panelDrag = { pointer: event.pointerId, source, x: event.clientX, y: event.clientY, started: false };
+  grip.setPointerCapture(event.pointerId);
+});
+
+function updatePanelTarget(drag) {
+  const target = document.elementFromPoint(drag.clientX, drag.clientY)?.closest("[data-panel]");
+  const next = target === drag.source ? null : target;
+  if (next === drag.target) return;
+  drag.target?.classList.remove("reorder-target");
+  drag.target = next;
+  drag.target?.classList.add("reorder-target");
+}
+
+function scrollDuringDrag(drag) {
+  const edge = 85;
+  if (drag.clientY < edge) window.scrollBy(0, -12);
+  else if (drag.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+  updatePanelTarget(drag);
+  drag.frame = requestAnimationFrame(() => scrollDuringDrag(drag));
+}
+
+screen.addEventListener("pointermove", event => {
+  const drag = panelDrag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  drag.clientX = event.clientX;
+  drag.clientY = event.clientY;
+  if (!drag.started && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= 7) {
+    drag.started = true;
+    drag.source.classList.add("reorder-source");
+    document.body.classList.add("is-reordering");
+    scrollDuringDrag(drag);
+  }
+  if (drag.started) updatePanelTarget(drag);
+});
+
+function endPanelDrag(event) {
+  const drag = panelDrag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  panelDrag = null;
+  if (!drag.started) return;
+  cancelAnimationFrame(drag.frame);
+  drag.source.classList.remove("reorder-source");
+  drag.target?.classList.remove("reorder-target");
+  document.body.classList.remove("is-reordering");
+  suppressGripClick = true;
+  if (event.type === "pointerup" && drag.target && drag.source.isConnected) {
+    movePanel(drag.source.dataset.panel, dashboardLayout.order.indexOf(drag.target.dataset.panel));
+  }
+}
+
+screen.addEventListener("pointerup", endPanelDrag);
+screen.addEventListener("pointercancel", endPanelDrag);
+screen.addEventListener("lostpointercapture", endPanelDrag);
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const statuses = { todo: "To do", doing: "In progress", done: "Done" };
+const priorities = { normal: "Normal", high: "High", low: "Low" };
+const modes = { tasks: "Calculate from tasks", manual: "Set percentage manually" };
+const projectColors = { fern: "#3c775b", lilac: "#785f9a", ochre: "#a0642c", blue: "#387189", rose: "#a05465" };
+const colorNames = { fern: "Green", lilac: "Purple", ochre: "Amber", blue: "Blue", rose: "Rose" };
+const buckets = { event: "events", task: "tasks", project: "projects" };
+const plannerLists = [...Object.values(buckets), "taskColumns", "projectPeople"];
+const clean = { version: 1, events: [], tasks: [], projects: [], taskColumns: [], projectPeople: [] };
+const columnNameLimit = 60;
+const columnValueLimit = 500;
+const personNameLimit = 100;
+const addPersonOption = "add-person";
+const malaysiaClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+});
+
+function malaysiaDate() {
+  const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit" });
+  const parts = Object.fromEntries(format.formatToParts().map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+const asDate = value => new Date(`${value}T12:00:00Z`);
+const dateKey = date => date.toISOString().slice(0, 10);
+const addDays = (value, daysToAdd) => {
+  const date = asDate(value);
+  date.setUTCDate(date.getUTCDate() + daysToAdd);
+  return dateKey(date);
+};
+const weekStart = value => addDays(value, -((asDate(value).getUTCDay() + 6) % 7));
+const monthStart = value => `${value.slice(0, 7)}-01`;
+const monthStep = (value, delta) => {
+  const date = asDate(monthStart(value));
+  date.setUTCMonth(date.getUTCMonth() + delta);
+  return dateKey(date);
+};
+const formatDate = (value, options) => new Intl.DateTimeFormat("en-MY", { ...options, timeZone: "UTC" }).format(asDate(value));
+const shortDate = value => formatDate(value, { day: "numeric", month: "short" });
+const fullDate = value => formatDate(value, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const formatTime = time => new Intl.DateTimeFormat("en-MY", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }).format(new Date(`2000-01-01T${time}:00Z`));
+
+const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+const isDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(asDate(value).getTime()) && dateKey(asDate(value)) === value;
+const isTime = value => typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+const isTitle = value => typeof value === "string" && value.trim().length > 0 && value.length <= 120;
+const isNotes = value => typeof value === "string" && value.length <= 2000;
+const has = (map, value) => Object.hasOwn(map, value);
+const optionId = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+const optionNameKey = name => name.trim().toLowerCase();
+
+function validNamedOptions(options, nameLimit) {
+  if (!Array.isArray(options) || !options.every(item => item && optionId(item.id)
+      && typeof item.name === "string" && item.name.trim() && item.name.length <= nameLimit)) return false;
+  return new Set(options.map(item => item.id)).size === options.length
+    && new Set(options.map(item => optionNameKey(item.name))).size === options.length;
+}
+
+function understoodTaskColumns(columns, tasks) {
+  if (!validNamedOptions(columns, columnNameLimit)) return false;
+  const ids = new Set(columns.map(column => column.id));
+  return tasks.every(task => {
+    const values = task.customFields;
+    if (values === undefined) return true;
+    return values && typeof values === "object" && !Array.isArray(values)
+      && Object.entries(values).every(([id, value]) => ids.has(id) && typeof value === "string" && value.length <= columnValueLimit);
+  });
+}
+
+function understood(data) {
+  if (!data || data.version !== 1 || !Object.values(buckets).every(key => Array.isArray(data[key]))) return false;
+  const records = [...data.projects, ...data.tasks, ...data.events];
+  if (!records.every(row => row && typeof row.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(row.id) && isTitle(row.title) && isNotes(row.notes))) return false;
+  if (new Set(records.map(row => row.id)).size !== records.length) return false;
+  const people = data.projectPeople === undefined ? [] : data.projectPeople;
+  if (!validNamedOptions(people, personNameLimit)) return false;
+  const personIds = new Set(people.map(person => person.id));
+  const projectIds = new Set(data.projects.map(project => project.id));
+  const linked = row => row.projectId === "" || projectIds.has(row.projectId);
+  const projectsValid = data.projects.every(project => (project.date === "" || isDate(project.date))
+    && (project.personId === undefined || project.personId === "" || personIds.has(project.personId))
+    && has(projectColors, project.color) && has(modes, project.mode)
+    && Number.isInteger(project.percent) && project.percent >= 0 && project.percent <= 100);
+  const tasksValid = data.tasks.every(task => linked(task) && (task.date === "" || isDate(task.date))
+    && (task.time === undefined || task.time === "" || (isTime(task.time) && isDate(task.date)))
+    && has(statuses, task.status) && has(priorities, task.priority));
+  const eventsValid = data.events.every(event => linked(event) && isDate(event.date)
+    && typeof event.location === "string" && event.location.length <= 200
+    && (event.start === "" || isTime(event.start))
+    && (event.end === "" || (isTime(event.end) && event.end >= event.start && event.start)));
+  return projectsValid && tasksValid && eventsValid && understoodTaskColumns(data.taskColumns === undefined ? [] : data.taskColumns, data.tasks);
+}
+
+function loadLocalPlanner() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return { document: structuredClone(clean), problem: "" };
+    const parsed = JSON.parse(raw);
+    if (understood(parsed)) return { document: parsed, problem: "" };
+    return { document: structuredClone(clean), problem: "The saved planner could not be read. Restore a valid backup to continue." };
+  } catch {
+    return { document: structuredClone(clean), problem: "Browser storage could not be read. Enable site storage or restore a backup." };
+  }
+}
+
+const localPlanner = loadLocalPlanner();
+let data = localPlanner.document;
+let loadProblem = localPlanner.problem;
+let cloud = SupabasePlanner.restore();
+let cloudRevision = 0;
+let cloudReady = false;
+let cloudBusy = false;
+let cloudProblem = "";
+let cloudNotice = "";
+
+let view = "calendar";
+let selected = malaysiaDate();
+let display = monthStart(selected);
+let layout = "month";
+let taskStatus = "";
+let taskProject = "";
+let toastTimer;
+
+function message(text) {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
+}
+
+function setSyncLabel() {
+  const label = document.querySelector("#sync-label");
+  label.textContent = cloudBusy ? "Syncing…" : cloudProblem ? "Sync issue" : cloud ? "Synced" : "Sync";
+  label.parentElement.classList.toggle("has-error", Boolean(cloudProblem));
+  label.parentElement.title = cloudProblem || (cloud ? "Supabase sync is active" : "Set up Supabase sync");
+  const status = dialog.querySelector("#cloud-status");
+  if (status) status.textContent = cloudProblem || (cloudBusy ? "Connecting to Supabase…" : cloudNotice || (cloud ? "Your planner is connected." : ""));
+}
+
+function sameDocument(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && sameDocument(a[key], b[key]));
+}
+
+function mergePlanner(base, proposed, remote) {
+  const merged = { version: 1 };
+  for (const bucket of plannerLists) {
+    const original = new Map((base[bucket] ?? []).map(item => [item.id, item]));
+    const updated = new Map((proposed[bucket] ?? []).map(item => [item.id, item]));
+    const latest = new Map((remote[bucket] ?? []).map(item => [item.id, item]));
+    for (const id of new Set([...original.keys(), ...updated.keys()])) {
+      const before = original.get(id);
+      const after = updated.get(id);
+      const current = latest.get(id);
+      if (sameDocument(before, after) || sameDocument(current, after)) continue;
+      if (!sameDocument(before, current)) return null;
+      if (after) latest.set(id, after);
+      else latest.delete(id);
+    }
+    merged[bucket] = [...latest.values()];
+  }
+  return understood(merged) ? merged : null;
+}
+
+function validatedRecord(row) {
+  if (!row) return { revision: 0, document: structuredClone(clean) };
+  if (!Number.isSafeInteger(row.revision) || row.revision < 1 || !understood(row.document)) {
+    throw new Error("The Supabase planner could not be read.");
+  }
+  return row;
+}
+
+function applyCloudRow(row) {
+  const validated = validatedRecord(row);
+  const changed = !sameDocument(data, validated.document);
+  cloudRevision = validated.revision;
+  cloudReady = true;
+  loadProblem = "";
+  if (changed) {
+    data = validated.document;
+    if (taskProject && !data.projects.some(project => project.id === taskProject)) taskProject = "";
+    render();
+  }
+  try {
+    if (row) localStorage.setItem(cloud.cacheKey, JSON.stringify(row));
+    else localStorage.removeItem(cloud.cacheKey);
+  } catch { /* The cloud planner still works when a device cache cannot be written. */ }
+}
+
+async function refreshCloud(notify = false) {
+  if (!cloud || cloudBusy) return;
+  cloudBusy = true;
+  if (notify || !cloudReady) setSyncLabel();
+  try {
+    applyCloudRow(await cloud.read());
+    cloudProblem = "";
+    if (notify) message("Planner synced.");
+  } catch (error) {
+    cloudProblem = error.message;
+    if (notify) message(cloudProblem);
+  } finally {
+    cloudBusy = false;
+    setSyncLabel();
+  }
+}
+
+function hasEntries(document) {
+  return plannerLists.some(bucket => document[bucket]?.length);
+}
+
+async function saveData(next, notice, restoring = false) {
+  if (cloud) {
+    if (!cloudReady || cloudBusy) {
+      message(cloudProblem || "Wait for the current Supabase sync, then retry.");
+      return false;
+    }
+    const base = data;
+    cloudBusy = true;
+    dialog.setAttribute("aria-busy", "true");
+    setSyncLabel();
+    try {
+      let row = await cloud.write(cloudRevision, next);
+      if (!row) {
+        const remote = validatedRecord(await cloud.read());
+        if (sameDocument(remote.document, next)) {
+          row = remote.revision ? remote : null;
+          if (!row) {
+            cloudProblem = "";
+            applyCloudRow(null);
+            message(notice);
+            return true;
+          }
+        } else {
+          const merged = restoring ? null : mergePlanner(base, next, remote.document);
+          if (merged) row = await cloud.write(remote.revision, merged);
+        }
+        if (!row) {
+          throw new Error("The planner changed on another device. Open Sync and refresh, then retry your edit.");
+        }
+      }
+      applyCloudRow(row);
+      cloudProblem = "";
+    } catch (error) {
+      cloudProblem = error.message;
+      message(cloudProblem);
+      return false;
+    } finally {
+      cloudBusy = false;
+      dialog.removeAttribute("aria-busy");
+      setSyncLabel();
+    }
+  } else {
+    if (loadProblem && !restoring) {
+      message(loadProblem);
+      return false;
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      message("Could not save. Check that browser storage is available and try again.");
+      return false;
+    }
+    loadProblem = "";
+    data = next;
+    render();
+  }
+  message(notice);
+  return true;
+}
+
+window.addEventListener("storage", event => {
+  if (event.key === SupabasePlanner.storageKey && cloud && !event.newValue && !cloudBusy) {
+    resetToLocal();
+    message("Supabase was signed out in another tab.");
+    return;
+  }
+  if (event.key !== storageKey || cloud || cloudBusy) return;
+  const local = loadLocalPlanner();
+  data = local.document;
+  loadProblem = local.problem;
+  if (dialog.open) dialog.close();
+  render();
+  message(loadProblem || "Planner updated in another tab.");
+});
+
+const projectFor = id => data.projects.find(project => project.id === id);
+const personFor = id => data.projectPeople?.find(person => person.id === id);
+const compareTaskTimes = (a, b) => (a.time || "24:00").localeCompare(b.time || "24:00");
+const tasksFor = id => data.tasks.filter(task => task.projectId === id);
+const completed = tasks => tasks.filter(task => task.status === "done").length;
+const projectPercent = project => {
+  const tasks = tasksFor(project.id);
+  return project.mode === "manual" ? project.percent : tasks.length ? Math.round(100 * completed(tasks) / tasks.length) : 0;
+};
+
+function iconButton(label, glyph, action, attrs = "") {
+  return `<button type="button" class="button icon" data-action="${action}" aria-label="${safe(label)}" title="${safe(label)}" ${attrs}>${icon(glyph)}</button>`;
+}
+function empty(glyph, title, copy, action = "", label = "") {
+  return `<div class="empty"><span class="empty-icon">${icon(glyph)}</span><strong>${title}</strong><p>${copy}</p>${
+    action ? `<button type="button" class="button quiet" data-action="${action}">${icon("plus")}${label}</button>` : ""
+  }</div>`;
+}
+function listForDate(value) {
+  return [
+    ...data.events.filter(event => event.date === value).sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "event" })),
+    ...data.tasks.filter(task => task.date === value).sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || compareTaskTimes(a, b) || a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "task" }))
+  ];
+}
+function dateCell(value, today, entries) {
+  const outside = layout === "month" && monthStart(value) !== display;
+  const visible = layout === "month" ? entries.slice(0, 2) : entries;
+  return `<div class="cell${outside ? " outside" : ""}${value === selected ? " selected" : ""}">
+    <button type="button" class="date-button" data-action="day" data-date="${value}" aria-label="${fullDate(value)}, ${entries.length} items" aria-pressed="${value === selected}" ${value === today ? 'aria-current="date"' : ""}><span class="date-number">${Number(value.slice(-2))}</span></button>
+    ${visible.map(item => {
+      const time = item.kind === "task" && item.time;
+      const label = time ? item.title + " · " + formatTime(time) : item.title;
+      return `<button type="button" class="entry ${item.kind}${item.status === "done" ? " done" : ""}" data-action="edit" data-kind="${item.kind}" data-id="${safe(item.id)}" title="${safe(label)}" aria-label="${item.kind === "event" ? "Event" : "Task"}: ${safe(label)}">${time ? `<span class="entry-time">${safe(time)} </span>` : ""}${safe(item.title)}</button>`;
+    }).join("")}
+    ${entries.length > visible.length ? `<button type="button" class="more" data-action="day" data-date="${value}" aria-label="Show all ${entries.length} items for ${fullDate(value)}">+${entries.length - visible.length} more</button>` : ""}
+  </div>`;
+}
+
+function itemRow(item, kind, showDate = false) {
+  const task = kind === "task";
+  const done = task && item.status === "done";
+  const today = task && !done && item.date ? malaysiaDate() : "";
+  const overdue = today && (item.date < today
+    || (item.date === today && item.time && item.time < malaysiaClock.format(new Date())));
+  const project = projectFor(item.projectId);
+  let schedule = item.start ? formatTime(item.start) + (item.end ? " – " + formatTime(item.end) : "") : "All day";
+  if (task) schedule = statuses[item.status];
+  const details = [
+    showDate ? (item.date ? `${overdue ? '<span class="overdue">Overdue</span> · ' : ""}${shortDate(item.date)}` : "No due date") : "",
+    task && item.time ? safe(formatTime(item.time)) : "",
+    safe(schedule),
+    safe(project?.title),
+    task ? "" : safe(item.location)
+  ].filter(Boolean).join(" · ");
+  return `<div class="item-row${done ? " is-done" : ""}">
+    ${task ? `<button type="button" class="check" data-action="toggle-task" data-id="${safe(item.id)}" aria-pressed="${done}" aria-label="${done ? "Reopen" : "Complete"} ${safe(item.title)}">${done ? icon("check") : ""}</button>` : '<span class="dot"></span>'}
+    <button type="button" class="item-text" data-action="edit" data-kind="${kind}" data-id="${safe(item.id)}"><strong>${safe(item.title)}</strong><small>${details}</small></button>
+    ${task && item.priority === "high" ? '<span class="priority">High</span>' : ""}
+  </div>`;
+}
+
+function progress(project, percent) {
+  return `<progress class="progress" style="--project-color:${projectColors[project.color]}" value="${percent}" max="100" aria-label="${safe(project.title)} progress"></progress>`;
+}
+
+function calendarView() {
+  const today = malaysiaDate();
+  const start = layout === "month" ? weekStart(display) : display;
+  const end = layout === "month" ? monthStep(display, 1) : addDays(display, 7);
+  const visibleDates = [];
+  for (let day = start; day < end || visibleDates.length % 7; day = addDays(day, 1)) visibleDates.push(day);
+  const weekEnd = addDays(start, 6);
+  const heading = layout === "month"
+    ? formatDate(display, { month: "long", year: "numeric" })
+    : `${shortDate(start)} – ${formatDate(weekEnd, { day: "numeric", month: "short", year: "numeric" })}`;
+  const agenda = listForDate(selected);
+  const week = weekStart(today);
+  const eventsThisWeek = data.events.filter(event => event.date >= week && event.date < addDays(week, 7));
+  const openTasks = data.tasks.filter(task => task.status !== "done");
+  const activeProjects = data.projects.filter(project => projectPercent(project) < 100);
+  const panels = {
+    calendar: `<section class="panel" aria-label="Calendar" data-panel="calendar">
+      <div class="calendar-toolbar">
+        <div class="panel-title">${panelGrip("calendar")}<h2 id="period-label" aria-live="polite">${heading}</h2></div>
+        <div class="calendar-controls">
+          ${iconButton("Previous " + layout, "prev", "previous")}
+          <button type="button" class="button" data-action="today">Today</button>
+          ${iconButton("Next " + layout, "next", "next")}
+          <div class="segmented" aria-label="Calendar view">
+            <button type="button" data-action="layout" data-layout="month" aria-pressed="${layout === "month"}">Month</button>
+            <button type="button" data-action="layout" data-layout="week" aria-pressed="${layout === "week"}">Week</button>
+          </div>
+        </div>
+      </div>
+      <div class="cal-grid${layout === "week" ? " week-grid" : ""}" aria-labelledby="period-label">${days.map(day => `<div class="day-heading">${day}</div>`).join("")}${visibleDates.map(value => dateCell(value, today, listForDate(value))).join("")}</div>
+      <div class="legend"><span><i class="dot"></i>Event</span><span><i class="dot task"></i>Task deadline</span></div>
+    </section>`,
+    agenda: `<section class="panel" aria-label="Daily agenda" data-panel="agenda">
+        <header class="panel-heading"><div class="panel-title">${panelGrip("agenda")}<div><h2>Agenda</h2><p>${fullDate(selected)}</p></div></div>${iconButton("Add to selected day", "plus", "add-day")}</header>
+        <div class="rail-body">${agenda.length ? agenda.map(item => itemRow(item, item.kind)).join("") : empty("calendar", "Your day is clear", "Add an event or a task for this date.", "add-day", "Add item")}</div>
+      </section>`,
+    projects: `<section class="panel" aria-label="Project progress" data-panel="projects">
+        <header class="panel-heading"><div class="panel-title">${panelGrip("projects")}<h2>Project progress</h2></div>${iconButton("New project", "plus", "add-project")}</header>
+        <div class="rail-body">${data.projects.length ? data.projects.slice(0, 4).map(project => {
+          const percent = projectPercent(project);
+          return `<button type="button" class="project-link" data-action="project-tasks" data-id="${safe(project.id)}"><span class="project-line"><i class="dot" style="background:${projectColors[project.color]}"></i><span>${safe(project.title)}</span><strong>${percent}%</strong></span>${progress(project, percent)}</button>`;
+        }).join("") + (data.projects.length > 4 ? '<button type="button" class="button quiet" data-view="projects">View all projects</button>' : "")
+        : empty("layers", "No projects yet", "Create a project and track work against it.", "add-project", "New project")}</div>
+      </section>`
+  };
+  return `<section class="hero">
+    <div class="hero-copy"><p class="hero-date">${formatDate(today, { weekday: "long", day: "numeric", month: "long" })}</p><h1>Your planner</h1><p>Manage your schedule, tasks and projects.</p></div>
+    <div class="metrics">
+      <button type="button" class="metric" data-action="this-week"><strong>${eventsThisWeek.length}</strong><span>Events this week</span></button>
+      <button type="button" class="metric" data-view="tasks" data-status="open"><strong>${openTasks.length}</strong><span>Open tasks</span></button>
+      <button type="button" class="metric" data-view="projects"><strong>${activeProjects.length}</strong><span>Active projects</span></button>
+    </div>
+  </section>
+  <div class="calendar-layout">${dashboardLayout.order.map(panel => panels[panel]).join("")}</div>`;
+}
+
+function option(value, label, current) {
+  return `<option value="${safe(value)}"${value === current ? " selected" : ""}>${safe(label)}</option>`;
+}
+const options = (values, current) => Object.entries(values).map(([value, label]) => option(value, label, current)).join("");
+const projectOptions = (current, emptyLabel) => option("", emptyLabel, current)
+  + data.projects.map(project => option(project.id, project.title, current)).join("");
+
+function taskResults(tasks) {
+  const columns = data.taskColumns ?? [];
+  if (!columns.length) return `<div class="task-list">${tasks.map(task => itemRow(task, "task", true)).join("")}</div>`;
+  return `<div class="task-table-scroll" tabindex="0" role="region" aria-label="Task table">
+    <table class="task-table" aria-label="Tasks and custom columns">
+      <thead><tr><th scope="col">Task</th>${columns.map(column => `<th scope="col">${safe(column.name)}</th>`).join("")}</tr></thead>
+      <tbody>${tasks.map(task => `<tr><td>${itemRow(task, "task", true)}</td>${columns.map(column => {
+        const value = task.customFields?.[column.id];
+        return `<td>${value ? safe(value) : '<span class="blank-value" aria-label="Empty">—</span>'}</td>`;
+      }).join("")}</tr>`).join("")}</tbody>
+    </table>
+  </div>`;
+}
+
+function tasksView() {
+  const sorted = [...data.tasks].filter(task => {
+    const statusMatches = !taskStatus || (taskStatus === "open" ? task.status !== "done" : taskStatus === task.status);
+    return statusMatches && (!taskProject || taskProject === task.projectId);
+  }).sort((a, b) => Number(a.status === "done") - Number(b.status === "done")
+    || (a.date || "9999").localeCompare(b.date || "9999")
+    || compareTaskTimes(a, b)
+    || Number(b.priority === "high") - Number(a.priority === "high")
+    || a.title.localeCompare(b.title));
+  return `<div class="section-title"><h1>Tasks</h1><p>See what’s due and mark work complete.</p></div>
+    <section class="panel list-panel" aria-label="Task list">
+      <div class="panel-heading filters">
+        <label for="task-status-filter">Status<select id="task-status-filter">${options({ "": "All statuses", open: "Open tasks", ...statuses }, taskStatus)}</select></label>
+        <label for="task-project-filter">Project<select id="task-project-filter">${projectOptions(taskProject, "All projects")}</select></label>
+      </div>
+      ${sorted.length ? taskResults(sorted)
+        : data.tasks.length ? empty("checklist", "No matching tasks", "Change the filters to see more tasks.")
+        : empty("checklist", "No tasks yet", "Add a task and set a due date to see it in your calendar.", "add-task", "New task")}
+    </section>`;
+}
+
+function projectsView() {
+  return `<div class="section-title"><h1>Projects</h1><p>Track deadlines and progress across your projects.</p></div>
+    ${data.projects.length ? `<div class="project-grid">${data.projects.map(project => {
+      const tasks = tasksFor(project.id);
+      const percent = projectPercent(project);
+      const person = personFor(project.personId);
+      return `<article class="panel project-card">
+        <div class="intro"><i class="dot" style="background:${projectColors[project.color]}"></i><h2>${safe(project.title)}</h2></div>
+        <p>Person in charge <strong>${safe(person?.name || "Unassigned")}</strong></p>
+        ${project.notes ? `<p>${safe(project.notes)}</p>` : ""}
+        <strong class="value">${percent}%</strong>${progress(project, percent)}
+        <div class="project-meta"><p>${completed(tasks)} of ${tasks.length} tasks done</p><p>${project.date ? "Due " + shortDate(project.date) : "No deadline"}</p></div>
+        <div class="project-actions">
+          <button type="button" class="button quiet" data-action="project-tasks" data-id="${safe(project.id)}">View tasks</button>
+          <button type="button" class="button quiet" data-action="add-task" data-id="${safe(project.id)}">${icon("plus")}Task</button>
+          <button type="button" class="button quiet" data-action="edit" data-kind="project" data-id="${safe(project.id)}">Edit</button>
+        </div>
+      </article>`;
+    }).join("")}</div>` : `<section class="panel list-panel">${empty("layers", "No projects yet", "Create your first project and choose how to measure progress.", "add-project", "New project")}</section>`}`;
+}
+
+function render() {
+  if (panelDrag) endPanelDrag({ type: "pointercancel", pointerId: panelDrag.pointer });
+  document.querySelector("#current-view").textContent = view[0].toUpperCase() + view.slice(1);
+  document.querySelector("#new-label").textContent = { calendar: "New item", tasks: "New task", projects: "New project" }[view];
+  document.querySelectorAll("#nav [data-view]").forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  screen.innerHTML = { calendar: calendarView, tasks: tasksView, projects: projectsView }[view]();
+}
+
+function switchView(next, status = "", project = "") {
+  view = next;
+  if (next === "tasks") {
+    taskStatus = status;
+    taskProject = project;
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function chooseKind(date) {
+  showDialog("Add an item", `<div class="dialog-body">
+    <p>${fullDate(date)}</p>
+    <div class="fields">
+      <button type="button" class="button quiet" data-action="create-event" data-date="${date}">${icon("calendar")}Event</button>
+      <button type="button" class="button quiet" data-action="create-task" data-date="${date}">${icon("checklist")}Task</button>
+    </div></div>`);
+}
+
+function showDialog(title, body) {
+  dialog.innerHTML = `<div class="dialog-heading"><h2 id="dialog-title">${title}</h2>${iconButton("Close", "close", "close")}</div>${body}`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector("[autofocus], .dialog-body button, .dialog-heading button")?.focus();
+  dialog.querySelector("[autofocus]")?.focus();
+}
+
+function newColumnFields(id, name = "", value = "") {
+  return `<div class="task-column-draft" data-column-draft="${id}">
+    <label>Column name<input name="custom-name-${id}" value="${safe(name)}" maxlength="${columnNameLimit}" required></label>
+    <label>Value<input name="custom-value-${id}" value="${safe(value)}" maxlength="${columnValueLimit}"></label>
+    ${iconButton("Remove new column", "close", "remove-task-column")}
+  </div>`;
+}
+
+function customTaskFields(row) {
+  const columns = data.taskColumns ?? [];
+  const drafts = Object.keys(row).filter(key => key.startsWith("custom-name-"))
+    .map(key => key.slice("custom-name-".length)).filter(optionId);
+  return `<section class="task-custom-fields" aria-labelledby="custom-columns-heading">
+    <div class="custom-fields-heading">
+      <h3 id="custom-columns-heading">Custom columns</h3>
+      <button type="button" class="button quiet" data-action="add-task-column">${icon("plus")}Add column</button>
+    </div>
+    <div class="custom-fields-list">
+      ${columns.map(({ id, name }) => `<label>${safe(name)}<input name="custom-value-${id}" value="${safe(row["custom-value-" + id] ?? row.customFields?.[id])}" maxlength="${columnValueLimit}"></label>`).join("")}
+      ${drafts.map(id => newColumnFields(id, row["custom-name-" + id], row["custom-value-" + id])).join("")}
+    </div>
+  </section>`;
+}
+
+function addTaskColumn(form) {
+  const list = form.querySelector(".custom-fields-list");
+  list.insertAdjacentHTML("beforeend", newColumnFields(crypto.randomUUID()));
+  list.lastElementChild.querySelector("input").focus();
+}
+
+function collectTaskColumns(form, next, row, existing) {
+  const columns = next.taskColumns ?? [];
+  const names = new Set(columns.map(column => optionNameKey(column.name)));
+  for (const draft of form.querySelectorAll("[data-column-draft]")) {
+    const id = draft.dataset.columnDraft;
+    const input = form.elements.namedItem("custom-name-" + id);
+    const name = input.value.trim();
+    const key = optionNameKey(name);
+    if (!name || names.has(key)) {
+      input.setCustomValidity(name ? "A custom column already uses this name." : "Enter a column name.");
+      input.reportValidity();
+      return false;
+    }
+    names.add(key);
+    columns.push({ id, name });
+  }
+  const values = { ...existing?.customFields };
+  for (const { id } of columns) {
+    const input = form.elements.namedItem("custom-value-" + id);
+    if (!input) continue;
+    if (input.value.trim()) values[id] = input.value.trim();
+    else delete values[id];
+  }
+  for (const key of Object.keys(row)) {
+    if (key.startsWith("custom-name-") || key.startsWith("custom-value-")) delete row[key];
+  }
+  next.taskColumns = columns;
+  row.customFields = values;
+  return true;
+}
+
+function projectPersonField(row) {
+  const selected = row.personId || "";
+  const adding = selected === addPersonOption;
+  const people = [...(data.projectPeople ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  return `<label>Person in charge<select name="personId">
+    ${option("", "Unassigned", selected)}
+    ${people.map(person => option(person.id, person.name, selected)).join("")}
+    ${option(addPersonOption, "Add a person…", selected)}
+  </select></label>
+  <label id="project-person-name" ${adding ? "" : "hidden"}>New person’s name
+    <input name="personName" value="${safe(row.personName)}" maxlength="${personNameLimit}" ${adding ? "required" : "disabled"}>
+  </label>`;
+}
+
+function saveProjectPerson(form, next, row) {
+  const name = row.personName?.trim();
+  delete row.personName;
+  if (row.personId !== addPersonOption) return true;
+  if (!name) {
+    form.elements.personName.setCustomValidity("Enter the person’s name.");
+    form.elements.personName.reportValidity();
+    return false;
+  }
+  const people = next.projectPeople ?? [];
+  let person = people.find(item => optionNameKey(item.name) === optionNameKey(name));
+  if (!person) {
+    person = { id: form.dataset.newPersonId ||= crypto.randomUUID(), name };
+    people.push(person);
+    next.projectPeople = people;
+  }
+  row.personId = person.id;
+  return true;
+}
+
+function editItem(kind, id = "", defaults = {}, draft = null) {
+  const row = draft || data[buckets[kind]].find(item => item.id === id) || defaults;
+  const date = safe(row.date);
+  const type = { event: "event", task: "task", project: "project" }[kind];
+  const notes = `<label>Notes<textarea name="notes" rows="3" maxlength="2000">${safe(row.notes)}</textarea></label>`;
+  const project = `<label>Project<select name="projectId">${projectOptions(row.projectId || "", "No project")}</select></label>`;
+  const eventFields = `<label>Date<input type="date" name="date" value="${date}" required></label>
+    <div class="fields"><label>Start time<input type="time" name="start" value="${safe(row.start)}"></label><label>End time<input type="time" name="end" value="${safe(row.end)}"></label></div>
+    <label>Location or meeting link<input name="location" value="${safe(row.location)}" maxlength="200"></label>${project}`;
+  const taskFields = `<div class="fields"><label>Due date<input type="date" name="date" value="${date}"></label><label>Due time<input type="time" name="time" value="${safe(row.time)}"></label></div>
+    ${project}
+    <div class="fields"><label>Status<select name="status">${options(statuses, row.status || "todo")}</select></label><label>Priority<select name="priority">${options(priorities, row.priority || "normal")}</select></label></div>`;
+  const manual = row.mode === "manual";
+  const projectFields = `<div class="fields"><label>Deadline<input type="date" name="date" value="${date}"></label><label>Colour<select name="color">${options(colorNames, row.color || "blue")}</select></label></div>
+    ${projectPersonField(row)}
+    <label>Progress tracking<select name="mode">${options(modes, row.mode || "tasks")}</select></label>
+    <label id="manual-field" ${manual ? "" : "hidden"}>Progress (%)<input type="number" name="percent" min="0" max="100" step="1" value="${safe(row.percent ?? 0)}" ${manual ? "required" : "disabled"}></label>`;
+  showDialog((id ? "Edit " : "New ") + type, `<form class="edit-form" id="edit-form" data-kind="${kind}" data-id="${safe(id)}">
+    <label>${kind === "project" ? "Project name" : "Title"}<input name="title" value="${safe(row.title)}" required maxlength="120" autofocus></label>
+    ${{ event: eventFields, task: taskFields, project: projectFields }[kind]}
+    ${kind === "task" ? customTaskFields(row) : ""}
+    ${notes}
+    <div class="dialog-actions">
+      ${id ? `<button type="button" class="button danger" data-action="delete" data-kind="${kind}" data-id="${safe(id)}">Delete</button>` : ""}
+      <button type="button" class="button quiet" data-action="close">Cancel</button><button type="submit" class="button primary">Save ${type}</button>
+    </div>
+  </form>`);
+}
+
+let deletionDraft = null;
+
+function confirmDelete(kind, id) {
+  const item = data[buckets[kind]].find(row => row.id === id);
+  if (!item) return;
+  const form = dialog.querySelector("#edit-form");
+  deletionDraft = form ? Object.fromEntries(new FormData(form)) : null;
+  const text = kind === "project" ? "Its tasks and events will stay in your planner and be unlinked from this project." : "This item will be permanently removed.";
+  showDialog("Delete " + kind + "?", `<div class="dialog-body"><p><strong>${safe(item.title)}</strong></p><p>${text}</p>
+    <div class="dialog-actions"><button type="button" class="button quiet" data-action="edit-back" data-kind="${kind}" data-id="${safe(id)}">Cancel</button><button type="button" class="button danger" data-action="delete-confirmed" data-kind="${kind}" data-id="${safe(id)}">Delete ${kind}</button></div>
+  </div>`);
+}
+
+async function deleteItem(kind, id) {
+  const next = structuredClone(data);
+  next[buckets[kind]] = next[buckets[kind]].filter(row => row.id !== id);
+  if (kind === "project") {
+    [...next.tasks, ...next.events].forEach(row => { if (row.projectId === id) row.projectId = ""; });
+  }
+  if (await saveData(next, "Item deleted.")) {
+    if (taskProject === id) taskProject = "";
+    dialog.close();
+    render();
+  }
+}
+
+function syncDialog(reconnect = false, creating = false, draft = {}) {
+  const form = !cloud || reconnect;
+  const current = cloud?.configuration || { ...weeklineSupabase, ...draft };
+  showDialog(creating ? "Create a Weekline account" : "Supabase sync", form ? `<form id="cloud-form" class="edit-form" data-creating="${creating}">
+    <p class="sync-help">${creating ? "Create a login for this Supabase project. If email confirmation is enabled, follow the link Supabase sends and return here to sign in." : "Use the email and password for a user in this Supabase project."} <a href="https://supabase.com/dashboard/project/famawgwpbrpfkkegutll/auth/users" target="_blank" rel="noopener">Manage project users</a></p>
+    <p class="sync-help">Run the <a href="data:application/sql;base64,YmVnaW47CgpjcmVhdGUgdGFibGUgaWYgbm90IGV4aXN0cyBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgKAogIHVzZXJfaWQgdXVpZCBwcmltYXJ5IGtleSByZWZlcmVuY2VzIGF1dGgudXNlcnMgKGlkKSBvbiBkZWxldGUgY2FzY2FkZSwKICByZXZpc2lvbiBpbnRlZ2VyIG5vdCBudWxsIGNoZWNrIChyZXZpc2lvbiA+IDApLAogIGRvY3VtZW50IGpzb25iIG5vdCBudWxsIGNoZWNrICgKICAgIGpzb25iX3R5cGVvZihkb2N1bWVudCkgPSAnb2JqZWN0JwogICAgYW5kIGRvY3VtZW50IEA+ICd7InZlcnNpb24iOiAxfSc6Ompzb25iCiAgICBhbmQgY29hbGVzY2UoanNvbmJfdHlwZW9mKGRvY3VtZW50IC0+ICdldmVudHMnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAndGFza3MnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAncHJvamVjdHMnKSA9ICdhcnJheScsIGZhbHNlKQogICkKKTsKCmFsdGVyIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBlbmFibGUgcm93IGxldmVsIHNlY3VyaXR5OwpyZXZva2UgYWxsIG9uIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBmcm9tIHB1YmxpYywgYW5vbiwgYXV0aGVudGljYXRlZDsKZ3JhbnQgc2VsZWN0LCBpbnNlcnQsIHVwZGF0ZSBvbiB0YWJsZSBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgdG8gYXV0aGVudGljYXRlZDsKCmRyb3AgcG9saWN5IGlmIGV4aXN0cyB3ZWVrbGluZV9yZWFkX293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfcmVhZF9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHNlbGVjdCB0byBhdXRoZW50aWNhdGVkIHVzaW5nICgoc2VsZWN0IGF1dGgudWlkKCkpID0gdXNlcl9pZCk7Cgpkcm9wIHBvbGljeSBpZiBleGlzdHMgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMKICBmb3IgaW5zZXJ0IHRvIGF1dGhlbnRpY2F0ZWQgd2l0aCBjaGVjayAoKHNlbGVjdCBhdXRoLnVpZCgpKSA9IHVzZXJfaWQpOwoKZHJvcCBwb2xpY3kgaWYgZXhpc3RzIHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzOwpjcmVhdGUgcG9saWN5IHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHVwZGF0ZSB0byBhdXRoZW50aWNhdGVkCiAgdXNpbmcgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKQogIHdpdGggY2hlY2sgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKTsKCm5vdGlmeSBwZ3JzdCwgJ3JlbG9hZCBzY2hlbWEnOwpjb21taXQ7Cg==" download="weekline_supabase.sql">Supabase setup SQL</a> once in your project, then sign in with a user from that project.</p>
+    <label>Project URL<input name="url" type="url" placeholder="https://your-project.supabase.co" value="${safe(current.url)}" required ${reconnect ? "readonly" : ""}></label>
+    <label>Publishable key<input name="key" placeholder="sb_publishable_…" value="${safe(current.key)}" required ${reconnect ? "readonly" : ""}></label>
+    <label>Supabase user email<input name="email" type="email" autocomplete="username" value="${safe(cloud?.session.user.email ?? draft.email)}" required></label>
+    <label>Supabase user password<input name="password" type="password" autocomplete="${creating ? "new-password" : "current-password"}" required></label>
+    <p class="sync-help">On first connection, Weekline copies this browser’s planner if this Supabase user has no saved planner.</p>
+    <p class="sync-status" id="cloud-status" role="status">${safe(cloudProblem || cloudNotice)}</p>
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" data-action="close">Cancel</button>
+      ${reconnect ? "" : `<button type="button" class="button quiet" data-action="cloud-auth-mode">${creating ? "Back to sign in" : "Create an account"}</button>`}
+      <button type="submit" class="button primary">${creating ? "Create account" : "Sign in and sync"}</button>
+    </div>
+  </form>` : `<div class="dialog-body">
+    <p>Signed in as <strong>${safe(cloud.session.user.email || "your Supabase user")}</strong>. Connect with the same project and user on another device to access this planner.</p>
+    <p id="cloud-status" class="sync-status" role="status">${safe(cloudProblem || (cloudBusy ? "Syncing…" : "Your planner is connected."))}</p>
+    ${hasEntries(loadLocalPlanner().document) ? '<button type="button" class="button quiet" data-action="cloud-migrate">Add browser-only entries</button>' : ""}
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" data-action="cloud-reauth">Sign in again</button>
+      <button type="button" class="button quiet" data-action="cloud-signout">Sign out</button>
+      <button type="button" class="button primary" data-action="cloud-refresh">Sync now</button>
+    </div>
+  </div>`);
+}
+
+function cloudFormDraft(form) {
+  const fields = form.elements;
+  return { url: fields.url.value, key: fields.key.value, email: fields.email.value.trim() };
+}
+
+async function connectCloud(form) {
+  if (cloudBusy) return;
+  const draft = cloudFormDraft(form);
+  const password = form.elements.password.value;
+  const creating = form.dataset.creating === "true";
+  form.elements.password.value = "";
+  cloudBusy = true;
+  cloudProblem = "";
+  cloudNotice = "";
+  setSyncLabel();
+  try {
+    const client = new SupabasePlanner(SupabasePlanner.configuration(draft.url, draft.key));
+    if (creating) {
+      if (!await client.signUp(draft.email, password)) {
+        cloudNotice = "Check your inbox for the confirmation link, then return to Weekline and sign in.";
+        syncDialog(false, false, draft);
+        return;
+      }
+    } else {
+      await client.login(draft.email, password);
+    }
+    if (cloud && client.session.user.id !== cloud.session.user.id) {
+      throw new Error("Sign out before connecting a different Supabase user.");
+    }
+    let row = await client.read();
+    validatedRecord(row);
+    if (!row && !cloud) {
+      const local = loadLocalPlanner().document;
+      if (hasEntries(local)) {
+        row = await client.write(0, local) || await client.read();
+        if (!row) throw new Error("Could not copy the browser planner. Retry the connection.");
+        validatedRecord(row);
+      }
+    }
+    client.remember();
+    cloud = client;
+    applyCloudRow(row);
+    syncDialog();
+    message("Supabase connected.");
+  } catch (error) {
+    cloudProblem = error.message;
+  } finally {
+    cloudBusy = false;
+    setSyncLabel();
+  }
+}
+
+function resetToLocal() {
+  cloud = null;
+  cloudReady = false;
+  cloudRevision = 0;
+  cloudProblem = "";
+  cloudNotice = "";
+  const local = loadLocalPlanner();
+  data = local.document;
+  loadProblem = local.problem;
+  taskProject = "";
+  if (dialog.open) dialog.close();
+  setSyncLabel();
+  render();
+}
+
+async function disconnectCloud() {
+  if (!cloud || cloudBusy) return;
+  cloudBusy = true;
+  setSyncLabel();
+  try { await cloud.signOut(); }
+  catch { /* Clearing this device’s session takes effect even if Supabase is unreachable. */ }
+  finally {
+    cloudBusy = false;
+    resetToLocal();
+    message("Signed out. This browser’s local planner is open.");
+  }
+}
+
+function importNamedOptions(current, incoming) {
+  const ids = new Map();
+  for (const option of incoming) {
+    const existing = current.find(item => item.id === option.id || optionNameKey(item.name) === optionNameKey(option.name));
+    if (!existing) current.push(option);
+    ids.set(option.id, existing?.id ?? option.id);
+  }
+  return ids;
+}
+
+async function migrateLocalEntries() {
+  if (!cloudReady || cloudBusy) return;
+  const next = structuredClone(data);
+  const ids = new Set(Object.values(buckets).flatMap(bucket => next[bucket].map(item => item.id)));
+  const browser = loadLocalPlanner().document;
+  const columns = next.taskColumns ?? [];
+  const people = next.projectPeople ?? [];
+  const optionCount = columns.length + people.length;
+  const columnIdMap = importNamedOptions(columns, browser.taskColumns ?? []);
+  const personIdMap = importNamedOptions(people, browser.projectPeople ?? []);
+  next.taskColumns = columns;
+  next.projectPeople = people;
+  let added = 0;
+  for (const bucket of ["projects", "tasks", "events"]) {
+    for (const item of browser[bucket]) {
+      if (ids.has(item.id)) continue;
+      const copy = { ...item };
+      if (bucket === "tasks" && item.customFields) {
+        copy.customFields = Object.fromEntries(Object.entries(item.customFields).map(([id, value]) => [columnIdMap.get(id), value]));
+      }
+      if (bucket === "projects" && item.personId) copy.personId = personIdMap.get(item.personId);
+      if (copy.projectId && !next.projects.some(project => project.id === copy.projectId)) copy.projectId = "";
+      next[bucket].push(copy);
+      ids.add(copy.id);
+      added += 1;
+    }
+  }
+  if (!added && optionCount === columns.length + people.length) {
+    message("All entries on this device are already in the cloud planner.");
+    return;
+  }
+  if (await saveData(next, "Browser entries and dropdown options imported.")) syncDialog();
+}
+
+function backup() {
+  showDialog("Planner backup", `<div class="dialog-body"><p>${cloud ? "Download a copy of your Supabase planner." : "Your events, tasks and projects are saved in this browser. Download a backup to keep a copy or move your planner to another device."}</p>
+    <div class="dialog-actions"><button type="button" class="button quiet" data-action="import">Restore backup</button><button type="button" class="button primary" data-action="export">Download backup</button></div>
+  </div>`);
+}
+
+function exportBackup() {
+  if (loadProblem) { message(loadProblem); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `weekline-backup-${malaysiaDate()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  message("Backup downloaded.");
+}
+
+let pendingBackup = null;
+importFile.addEventListener("change", async () => {
+  const file = importFile.files[0];
+  importFile.value = "";
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!understood(parsed)) throw new Error("Invalid backup");
+    pendingBackup = parsed;
+    showDialog("Restore this backup?", `<div class="dialog-body"><p><strong>${safe(file.name)}</strong></p>
+      <p>Restore ${parsed.events.length} events, ${parsed.tasks.length} tasks and ${parsed.projects.length} projects. This will replace the data in ${cloud ? "your Supabase planner" : "this browser"}.</p>
+      <div class="dialog-actions"><button type="button" class="button quiet" data-action="close">Cancel</button><button type="button" class="button primary" data-action="restore">Restore backup</button></div>
+    </div>`);
+  } catch {
+    message("Could not read this file as a Weekline backup.");
+  }
+});
+
+dialog.addEventListener("close", () => {
+  pendingBackup = null;
+  deletionDraft = null;
+});
+
+function setDate(date, keepPeriod = false) {
+  selected = date;
+  if (!keepPeriod) display = layout === "month" ? monthStart(date) : weekStart(date);
+  render();
+}
+
+function focusControl(selector) {
+  screen.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action],button[data-view]");
+  if (!button) return;
+  if (cloudBusy && button.closest("dialog")) return;
+  const { action, date, id, kind, layout: nextLayout, status, view: nextView } = button.dataset;
+  if (nextView) { switchView(nextView, status); return; }
+  switch (action) {
+    case "new":
+      if (view === "calendar") chooseKind(selected);
+      if (view === "tasks") editItem("task", "", { projectId: taskProject });
+      if (view === "projects") editItem("project");
+      break;
+    case "close": dialog.close(); break;
+    case "toggle-sidebar":
+      dashboardLayout = { ...dashboardLayout, sidebarCollapsed: !dashboardLayout.sidebarCollapsed };
+      applySidebar();
+      saveLayout();
+      break;
+    case "arrange-panel":
+      if (!suppressGripClick || event.detail === 0) arrangePanel(button.dataset.grip);
+      suppressGripClick = false;
+      break;
+    case "move-panel":
+      dialog.close();
+      movePanel(button.dataset.panelId, Number(button.dataset.index));
+      break;
+    case "add-day": chooseKind(selected); break;
+    case "create-event": editItem("event", "", { date }); break;
+    case "create-task": editItem("task", "", { date }); break;
+    case "add-task": editItem("task", "", { projectId: id || taskProject }); break;
+    case "add-project": editItem("project"); break;
+    case "add-task-column": addTaskColumn(button.form); break;
+    case "remove-task-column":
+      button.closest("[data-column-draft]").remove();
+      dialog.querySelectorAll('input[name^="custom-name-"]').forEach(input => input.setCustomValidity(""));
+      dialog.querySelector('[data-action="add-task-column"]')?.focus();
+      break;
+    case "edit": editItem(kind, id); break;
+    case "edit-back": editItem(kind, id, {}, deletionDraft); break;
+    case "delete": confirmDelete(kind, id); break;
+    case "delete-confirmed": deleteItem(kind, id); break;
+    case "project-tasks": switchView("tasks", "", id); break;
+    case "day":
+      setDate(date);
+      focusControl(`.date-button[data-date="${date}"]`);
+      break;
+    case "today": setDate(malaysiaDate()); focusControl('[data-action="today"]'); break;
+    case "this-week":
+      layout = "week";
+      setDate(malaysiaDate());
+      focusControl('[data-action="this-week"]');
+      break;
+    case "layout":
+      layout = nextLayout;
+      setDate(selected);
+      focusControl(`[data-layout="${nextLayout}"]`);
+      break;
+    case "previous":
+    case "next": {
+      const delta = action === "next" ? 1 : -1;
+      const next = layout === "month" ? monthStep(display, delta) : addDays(selected, delta * 7);
+      setDate(next);
+      focusControl(`[data-action="${action}"]`);
+      break;
+    }
+    case "toggle-task": {
+      const next = structuredClone(data);
+      const task = next.tasks.find(row => row.id === id);
+      if (!task) return;
+      task.status = task.status === "done" ? "todo" : "done";
+      if (await saveData(next, task.status === "done" ? "Task completed." : "Task reopened.")) focusControl(`[data-action="toggle-task"][data-id="${id}"]`);
+      break;
+    }
+    case "cloud": syncDialog(); break;
+    case "cloud-auth-mode": {
+      const form = button.form;
+      const draft = cloudFormDraft(form);
+      cloudProblem = "";
+      cloudNotice = "";
+      syncDialog(false, form.dataset.creating !== "true", draft);
+      break;
+    }
+    case "cloud-refresh": await refreshCloud(true); break;
+    case "cloud-reauth": syncDialog(true); break;
+    case "cloud-signout": await disconnectCloud(); break;
+    case "cloud-migrate": await migrateLocalEntries(); break;
+    case "backup": backup(); break;
+    case "export": exportBackup(); break;
+    case "import": importFile.click(); break;
+    case "restore":
+      if (pendingBackup && await saveData(pendingBackup, "Backup restored.", true)) {
+        taskStatus = "";
+        taskProject = "";
+        dialog.close();
+        render();
+      }
+      break;
+  }
+});
+
+document.addEventListener("change", event => {
+  const field = event.target;
+  if (field.id === "task-status-filter" || field.id === "task-project-filter") {
+    if (field.id === "task-status-filter") taskStatus = field.value;
+    else taskProject = field.value;
+    render();
+    focusControl("#" + field.id);
+  }
+  if (field.form?.id === "edit-form" && field.name === "personId") {
+    const adding = field.value === addPersonOption;
+    const input = field.form.elements.personName;
+    input.disabled = !adding;
+    input.required = adding;
+    dialog.querySelector("#project-person-name").hidden = !adding;
+    if (adding) input.focus();
+  }
+  if (field.form?.id === "edit-form" && field.name === "mode") {
+    const manual = field.value === "manual";
+    const percent = field.form.elements.percent;
+    percent.disabled = !manual;
+    percent.required = manual;
+    dialog.querySelector("#manual-field").hidden = !manual;
+  }
+});
+
+dialog.addEventListener("input", event => {
+  const field = event.target;
+  if (field.form?.id !== "edit-form") return;
+  if (field.name === "start" || field.name === "end") field.form.elements.end.setCustomValidity("");
+  if (field.name === "title" || field.name === "personName") field.setCustomValidity("");
+  if (field.form.dataset.kind === "task" && (field.name === "date" || field.name === "time")) {
+    field.form.elements.date.setCustomValidity("");
+  }
+  if (field.name.startsWith("custom-name-")) {
+    field.form.querySelectorAll('input[name^="custom-name-"]').forEach(input => input.setCustomValidity(""));
+  }
+});
+
+dialog.addEventListener("cancel", event => {
+  if (cloudBusy) event.preventDefault();
+});
+
+dialog.addEventListener("submit", async event => {
+  const form = event.target;
+  if (form.id !== "edit-form" && form.id !== "cloud-form") return;
+  event.preventDefault();
+  if (cloudBusy) return;
+  if (form.id === "cloud-form") {
+    await connectCloud(form);
+    return;
+  }
+  const { kind, id } = form.dataset;
+  const values = Object.fromEntries(new FormData(form));
+  if (!values.title.trim()) {
+    form.elements.title.setCustomValidity("Enter a title.");
+    form.elements.title.reportValidity();
+    return;
+  }
+  if (kind === "event" && values.end && (!values.start || values.end < values.start)) {
+    form.elements.end.setCustomValidity(values.start ? "End time must be at or after the start time." : "Choose a start time first.");
+    form.elements.end.reportValidity();
+    return;
+  }
+  if (kind === "task" && values.time && !values.date) {
+    form.elements.date.setCustomValidity("Choose a due date for this time.");
+    form.elements.date.reportValidity();
+    return;
+  }
+  const next = structuredClone(data);
+  const existing = next[buckets[kind]].find(row => row.id === id);
+  const row = { ...values, title: values.title.trim(), id: id || (form.dataset.newId ||= crypto.randomUUID()) };
+  if (kind === "task" && !collectTaskColumns(form, next, row, existing)) return;
+  if (kind === "project") {
+    if (!saveProjectPerson(form, next, row)) return;
+    row.percent = values.mode === "manual" ? Number(values.percent) : (existing?.percent ?? 0);
+  }
+  if (existing) Object.assign(existing, row);
+  else if (!id) next[buckets[kind]].push(row);
+  else { message("This item was removed from the planner."); return; }
+  if (!understood(next)) { message("Check the dates and project selection, then try again."); return; }
+  if (await saveData(next, id ? "Changes saved." : `${kind[0].toUpperCase() + kind.slice(1)} added.`)) {
+    dialog.close();
+    if (view === "calendar" && kind !== "project" && row.date) setDate(row.date);
+  }
+});
+
+if (cloud) {
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(cloud.cacheKey));
+    if (snapshot) applyCloudRow(snapshot);
+    else data = structuredClone(clean);
+  } catch {
+    data = structuredClone(clean);
+  }
+}
+applySidebar();
+render();
+setSyncLabel();
+if (cloud) refreshCloud();
+else if (loadProblem) message(loadProblem);
+
+function syncWhenAvailable() {
+  if (document.visibilityState === "visible" && !dialog.open) refreshCloud();
+}
+window.addEventListener("online", syncWhenAvailable);
+document.addEventListener("visibilitychange", syncWhenAvailable);
+setInterval(syncWhenAvailable, 45000);
+</script>
+</body>
+</html>
