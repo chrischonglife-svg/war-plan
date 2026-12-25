@@ -283,6 +283,11 @@ dialog[aria-busy="true"] form { cursor: progress; }
 <script>
 "use strict";
 
+const weeklineSupabase = Object.freeze({
+  url: "https://famawgwpbrpfkkegutll.supabase.co",
+  key: "sb_publishable_7d9i9JtztPbm9KAr9SFJbQ_dVGZqD7C"
+});
+
 class SupabasePlanner {
   static storageKey = "weekline.supabase.session.v1";
 
@@ -354,6 +359,7 @@ class SupabasePlanner {
       }
       const error = new Error(body?.msg || body?.message || body?.error_description || `Supabase returned status ${response.status}.`);
       error.status = response.status;
+      error.code = body?.error_code || body?.code;
       throw error;
     }
     return body;
@@ -364,8 +370,22 @@ class SupabasePlanner {
   }
 
   async login(email, password) {
-    const session = await this.request("/auth/v1/token?grant_type=password", { method: "POST", values: { email, password } });
-    this.session = this.checkedSession(session);
+    try {
+      const session = await this.request("/auth/v1/token?grant_type=password", { method: "POST", values: { email, password } });
+      this.session = this.checkedSession(session);
+    } catch (error) {
+      if (error.code === "invalid_credentials" || /^invalid login credentials$/i.test(error.message)) {
+        throw new Error("Supabase rejected the email or password. Use an account from this project’s Authentication → Users, or create an account if you’re new to this project.");
+      }
+      throw error;
+    }
+  }
+
+  async signUp(email, password) {
+    const response = await this.request("/auth/v1/signup", { method: "POST", values: { email, password } });
+    if (!response?.access_token) return false;
+    this.session = this.checkedSession(response);
+    return true;
   }
 
   checkedSession(session) {
@@ -706,6 +726,7 @@ let cloudRevision = 0;
 let cloudReady = false;
 let cloudBusy = false;
 let cloudProblem = "";
+let cloudNotice = "";
 
 let view = "calendar";
 let selected = malaysiaDate();
@@ -728,7 +749,7 @@ function setSyncLabel() {
   label.parentElement.classList.toggle("has-error", Boolean(cloudProblem));
   label.parentElement.title = cloudProblem || (cloud ? "Supabase sync is active" : "Set up Supabase sync");
   const status = dialog.querySelector("#cloud-status");
-  if (status) status.textContent = cloudProblem || (cloudBusy ? "Connecting to Supabase…" : cloud ? "Your planner is connected." : "");
+  if (status) status.textContent = cloudProblem || (cloudBusy ? "Connecting to Supabase…" : cloudNotice || (cloud ? "Your planner is connected." : ""));
 }
 
 function sameDocument(a, b) {
@@ -1252,18 +1273,23 @@ async function deleteItem(kind, id) {
   }
 }
 
-function syncDialog(reconnect = false) {
+function syncDialog(reconnect = false, creating = false, draft = {}) {
   const form = !cloud || reconnect;
-  const current = cloud?.configuration || {};
-  showDialog("Supabase sync", form ? `<form id="cloud-form" class="edit-form">
+  const current = cloud?.configuration || { ...weeklineSupabase, ...draft };
+  showDialog(creating ? "Create a Weekline account" : "Supabase sync", form ? `<form id="cloud-form" class="edit-form" data-creating="${creating}">
+    <p class="sync-help">${creating ? "Create a login for this Supabase project. If email confirmation is enabled, follow the link Supabase sends and return here to sign in." : "Use the email and password for a user in this Supabase project."} <a href="https://supabase.com/dashboard/project/famawgwpbrpfkkegutll/auth/users" target="_blank" rel="noopener">Manage project users</a></p>
     <p class="sync-help">Run the <a href="data:application/sql;base64,YmVnaW47CgpjcmVhdGUgdGFibGUgaWYgbm90IGV4aXN0cyBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgKAogIHVzZXJfaWQgdXVpZCBwcmltYXJ5IGtleSByZWZlcmVuY2VzIGF1dGgudXNlcnMgKGlkKSBvbiBkZWxldGUgY2FzY2FkZSwKICByZXZpc2lvbiBpbnRlZ2VyIG5vdCBudWxsIGNoZWNrIChyZXZpc2lvbiA+IDApLAogIGRvY3VtZW50IGpzb25iIG5vdCBudWxsIGNoZWNrICgKICAgIGpzb25iX3R5cGVvZihkb2N1bWVudCkgPSAnb2JqZWN0JwogICAgYW5kIGRvY3VtZW50IEA+ICd7InZlcnNpb24iOiAxfSc6Ompzb25iCiAgICBhbmQgY29hbGVzY2UoanNvbmJfdHlwZW9mKGRvY3VtZW50IC0+ICdldmVudHMnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAndGFza3MnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAncHJvamVjdHMnKSA9ICdhcnJheScsIGZhbHNlKQogICkKKTsKCmFsdGVyIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBlbmFibGUgcm93IGxldmVsIHNlY3VyaXR5OwpyZXZva2UgYWxsIG9uIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBmcm9tIHB1YmxpYywgYW5vbiwgYXV0aGVudGljYXRlZDsKZ3JhbnQgc2VsZWN0LCBpbnNlcnQsIHVwZGF0ZSBvbiB0YWJsZSBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgdG8gYXV0aGVudGljYXRlZDsKCmRyb3AgcG9saWN5IGlmIGV4aXN0cyB3ZWVrbGluZV9yZWFkX293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfcmVhZF9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHNlbGVjdCB0byBhdXRoZW50aWNhdGVkIHVzaW5nICgoc2VsZWN0IGF1dGgudWlkKCkpID0gdXNlcl9pZCk7Cgpkcm9wIHBvbGljeSBpZiBleGlzdHMgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMKICBmb3IgaW5zZXJ0IHRvIGF1dGhlbnRpY2F0ZWQgd2l0aCBjaGVjayAoKHNlbGVjdCBhdXRoLnVpZCgpKSA9IHVzZXJfaWQpOwoKZHJvcCBwb2xpY3kgaWYgZXhpc3RzIHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzOwpjcmVhdGUgcG9saWN5IHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHVwZGF0ZSB0byBhdXRoZW50aWNhdGVkCiAgdXNpbmcgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKQogIHdpdGggY2hlY2sgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKTsKCm5vdGlmeSBwZ3JzdCwgJ3JlbG9hZCBzY2hlbWEnOwpjb21taXQ7Cg==" download="weekline_supabase.sql">Supabase setup SQL</a> once in your project, then sign in with a user from that project.</p>
     <label>Project URL<input name="url" type="url" placeholder="https://your-project.supabase.co" value="${safe(current.url)}" required ${reconnect ? "readonly" : ""}></label>
     <label>Publishable key<input name="key" placeholder="sb_publishable_…" value="${safe(current.key)}" required ${reconnect ? "readonly" : ""}></label>
-    <label>Supabase user email<input name="email" type="email" autocomplete="username" value="${safe(cloud?.session.user.email)}" required></label>
-    <label>Supabase user password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label>Supabase user email<input name="email" type="email" autocomplete="username" value="${safe(cloud?.session.user.email ?? draft.email)}" required></label>
+    <label>Supabase user password<input name="password" type="password" autocomplete="${creating ? "new-password" : "current-password"}" required></label>
     <p class="sync-help">On first connection, Weekline copies this browser’s planner if this Supabase user has no saved planner.</p>
-    <p class="sync-status" id="cloud-status" role="status">${safe(cloudProblem)}</p>
-    <div class="dialog-actions"><button type="button" class="button quiet" data-action="close">Cancel</button><button type="submit" class="button primary">Connect</button></div>
+    <p class="sync-status" id="cloud-status" role="status">${safe(cloudProblem || cloudNotice)}</p>
+    <div class="dialog-actions">
+      <button type="button" class="button quiet" data-action="close">Cancel</button>
+      ${reconnect ? "" : `<button type="button" class="button quiet" data-action="cloud-auth-mode">${creating ? "Back to sign in" : "Create an account"}</button>`}
+      <button type="submit" class="button primary">${creating ? "Create account" : "Sign in and sync"}</button>
+    </div>
   </form>` : `<div class="dialog-body">
     <p>Signed in as <strong>${safe(cloud.session.user.email || "your Supabase user")}</strong>. Connect with the same project and user on another device to access this planner.</p>
     <p id="cloud-status" class="sync-status" role="status">${safe(cloudProblem || (cloudBusy ? "Syncing…" : "Your planner is connected."))}</p>
@@ -1276,16 +1302,32 @@ function syncDialog(reconnect = false) {
   </div>`);
 }
 
+function cloudFormDraft(form) {
+  const fields = form.elements;
+  return { url: fields.url.value, key: fields.key.value, email: fields.email.value.trim() };
+}
+
 async function connectCloud(form) {
   if (cloudBusy) return;
-  const fields = new FormData(form);
+  const draft = cloudFormDraft(form);
+  const password = form.elements.password.value;
+  const creating = form.dataset.creating === "true";
   form.elements.password.value = "";
   cloudBusy = true;
   cloudProblem = "";
+  cloudNotice = "";
   setSyncLabel();
   try {
-    const client = new SupabasePlanner(SupabasePlanner.configuration(fields.get("url"), fields.get("key")));
-    await client.login(fields.get("email").trim(), fields.get("password"));
+    const client = new SupabasePlanner(SupabasePlanner.configuration(draft.url, draft.key));
+    if (creating) {
+      if (!await client.signUp(draft.email, password)) {
+        cloudNotice = "Check your inbox for the confirmation link, then return to Weekline and sign in.";
+        syncDialog(false, false, draft);
+        return;
+      }
+    } else {
+      await client.login(draft.email, password);
+    }
     if (cloud && client.session.user.id !== cloud.session.user.id) {
       throw new Error("Sign out before connecting a different Supabase user.");
     }
@@ -1317,6 +1359,7 @@ function resetToLocal() {
   cloudReady = false;
   cloudRevision = 0;
   cloudProblem = "";
+  cloudNotice = "";
   const local = loadLocalPlanner();
   data = local.document;
   loadProblem = local.problem;
@@ -1507,6 +1550,14 @@ document.addEventListener("click", async event => {
       break;
     }
     case "cloud": syncDialog(); break;
+    case "cloud-auth-mode": {
+      const form = button.form;
+      const draft = cloudFormDraft(form);
+      cloudProblem = "";
+      cloudNotice = "";
+      syncDialog(false, form.dataset.creating !== "true", draft);
+      break;
+    }
     case "cloud-refresh": await refreshCloud(true); break;
     case "cloud-reauth": syncDialog(true); break;
     case "cloud-signout": await disconnectCloud(); break;
