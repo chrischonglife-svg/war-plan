@@ -21,6 +21,7 @@
   --soft: #e8f0fe;
   --event: #296ccb;
   --task: #89521f;
+  --project-deadline: #337157;
   --radius: 17px;
   font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
@@ -96,27 +97,33 @@ h1 { font-size: clamp(2rem, 3.6vw, 2.85rem); letter-spacing: -.055em; line-heigh
 .segmented button[aria-pressed="true"] { border-color: var(--line); background: white; color: var(--blue); box-shadow: 0 1px 2px #233f7812; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .day-heading { text-align: center; color: var(--muted); background: #f0f5fd; border-block: 1px solid var(--line); padding: 8px 2px; font-size: .875rem; font-weight: 640; }
-.cell { min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 83px; padding: 4px; background: white; }
+.cell { position: relative; isolation: isolate; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 83px; padding: 4px; background: white; }
 .week-grid .cell { min-height: 225px; }
 .cell:nth-child(7n) { border-right: 0; }
 .cell.outside { background: #f8faff; }
 .cell.selected { background: #eaf3ff; box-shadow: inset 0 0 0 1.5px #9cbcec; }
 .date-button { width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: space-between; border-radius: 7px; min-height: 28px; font-weight: 650; font-size: .875rem; }
 .date-button:hover { background: #e2edff; }
+.date-button::after { content: ""; position: absolute; inset: 0; }
+.date-add-icon { color: var(--blue); margin-right: 2px; }
+.date-add-icon svg { width: .8rem; height: .8rem; }
 .date-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; }
 .outside .date-number { color: #5e7190; }
 .date-button[aria-current="date"] .date-number { background: var(--blue); color: white; }
 .entry { border: 0; position: relative; margin-top: 3px; display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; border-radius: 5px; padding: 3px 5px; font-size: .75rem; font-weight: 650; }
 .entry.event { color: #1a4f9e; background: #e1edff; }
 .entry.task { color: #754015; background: #faecd9; }
+.entry.project { color: #245c46; background: #dbf1e6; }
+.entry, .more { position: relative; z-index: 1; }
 .entry-time { font-variant-numeric: tabular-nums; margin-right: .35em; }
 .entry.done { text-decoration: line-through; }
 .entry:hover { filter: brightness(.93); }
 .more { padding: 3px 5px; margin-top: 2px; text-align: left; width: 100%; background: transparent; border: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
-.legend { padding: 10px 17px; gap: 15px; color: var(--muted); font-size: .8125rem; }
+.legend { flex-wrap: wrap; padding: 10px 17px; gap: 6px 15px; color: var(--muted); font-size: .8125rem; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--event); display: inline-block; flex: 0 0 auto; }
 .dot.task { background: var(--task); }
+.dot.project { background: var(--project-deadline); }
 .panel-heading { padding: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .panel-heading p { color: var(--muted); font-size: .875rem; margin-top: 4px; }
 .rail-body { padding: 13px 16px 16px; display: grid; gap: 8px; }
@@ -171,6 +178,8 @@ input:not([type="file"]), select, textarea { width: 100%; min-height: 40px; padd
 select { appearance: none; padding-right: 29px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%234d607a' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 textarea { resize: vertical; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.item-choices { display: flex; flex-wrap: wrap; gap: 9px; }
+.item-choices .button { flex: 1; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .dialog-actions .danger { margin-right: auto; }
 .dialog-body p { line-height: 1.55; color: var(--muted); }
@@ -620,6 +629,7 @@ const modes = { tasks: "Calculate from tasks", manual: "Set percentage manually"
 const projectColors = { fern: "#3c775b", lilac: "#785f9a", ochre: "#a0642c", blue: "#387189", rose: "#a05465" };
 const colorNames = { fern: "Green", lilac: "Purple", ochre: "Amber", blue: "Blue", rose: "Rose" };
 const buckets = { event: "events", task: "tasks", project: "projects" };
+const calendarKinds = { event: "Event", task: "Task", project: "Project" };
 const plannerLists = [...Object.values(buckets), "taskColumns", "projectPeople"];
 const clean = { version: 1, events: [], tasks: [], projects: [], taskColumns: [], projectPeople: [] };
 const columnNameLimit = 60;
@@ -921,20 +931,21 @@ function empty(glyph, title, copy, action = "", label = "") {
 function listForDate(value) {
   return [
     ...data.events.filter(event => event.date === value).sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "event" })),
-    ...data.tasks.filter(task => task.date === value).sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || compareTaskTimes(a, b) || a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "task" }))
+    ...data.tasks.filter(task => task.date === value).sort((a, b) => Number(a.status === "done") - Number(b.status === "done") || compareTaskTimes(a, b) || a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "task" })),
+    ...data.projects.filter(project => project.date === value).sort((a, b) => a.title.localeCompare(b.title)).map(item => ({ ...item, kind: "project" }))
   ];
 }
 function dateCell(value, today, entries) {
   const outside = layout === "month" && monthStart(value) !== display;
   const visible = layout === "month" ? entries.slice(0, 2) : entries;
   return `<div class="cell${outside ? " outside" : ""}${value === selected ? " selected" : ""}">
-    <button type="button" class="date-button" data-action="day" data-date="${value}" aria-label="${fullDate(value)}, ${entries.length} items" aria-pressed="${value === selected}" ${value === today ? 'aria-current="date"' : ""}><span class="date-number">${Number(value.slice(-2))}</span></button>
+    <button type="button" class="date-button" data-action="day" data-date="${value}" aria-label="Add an item on ${fullDate(value)}" aria-haspopup="dialog" ${value === today ? 'aria-current="date"' : ""}><span class="date-number">${Number(value.slice(-2))}</span><span class="date-add-icon">${icon("plus")}</span></button>
     ${visible.map(item => {
       const time = item.kind === "task" && item.time;
       const label = time ? item.title + " · " + formatTime(time) : item.title;
-      return `<button type="button" class="entry ${item.kind}${item.status === "done" ? " done" : ""}" data-action="edit" data-kind="${item.kind}" data-id="${safe(item.id)}" title="${safe(label)}" aria-label="${item.kind === "event" ? "Event" : "Task"}: ${safe(label)}">${time ? `<span class="entry-time">${safe(time)} </span>` : ""}${safe(item.title)}</button>`;
+      return `<button type="button" class="entry ${item.kind}${item.status === "done" ? " done" : ""}" data-action="edit" data-kind="${item.kind}" data-id="${safe(item.id)}" title="${safe(label)}" aria-label="${calendarKinds[item.kind]}: ${safe(label)}">${time ? `<span class="entry-time">${safe(time)} </span>` : ""}${safe(item.title)}</button>`;
     }).join("")}
-    ${entries.length > visible.length ? `<button type="button" class="more" data-action="day" data-date="${value}" aria-label="Show all ${entries.length} items for ${fullDate(value)}">+${entries.length - visible.length} more</button>` : ""}
+    ${entries.length > visible.length ? `<button type="button" class="more" data-action="show-day" data-date="${value}" aria-label="Show all ${entries.length} items for ${fullDate(value)}">+${entries.length - visible.length} more</button>` : ""}
   </div>`;
 }
 
@@ -947,6 +958,7 @@ function itemRow(item, kind, showDate = false) {
   const project = projectFor(item.projectId);
   let schedule = item.start ? formatTime(item.start) + (item.end ? " – " + formatTime(item.end) : "") : "All day";
   if (task) schedule = statuses[item.status];
+  if (kind === "project") schedule = "Project deadline";
   const details = [
     showDate ? (item.date ? `${overdue ? '<span class="overdue">Overdue</span> · ' : ""}${shortDate(item.date)}` : "No due date") : "",
     task && item.time ? safe(formatTime(item.time)) : "",
@@ -955,7 +967,7 @@ function itemRow(item, kind, showDate = false) {
     task ? "" : safe(item.location)
   ].filter(Boolean).join(" · ");
   return `<div class="item-row${done ? " is-done" : ""}">
-    ${task ? `<button type="button" class="check" data-action="toggle-task" data-id="${safe(item.id)}" aria-pressed="${done}" aria-label="${done ? "Reopen" : "Complete"} ${safe(item.title)}">${done ? icon("check") : ""}</button>` : '<span class="dot"></span>'}
+    ${task ? `<button type="button" class="check" data-action="toggle-task" data-id="${safe(item.id)}" aria-pressed="${done}" aria-label="${done ? "Reopen" : "Complete"} ${safe(item.title)}">${done ? icon("check") : ""}</button>` : `<span class="dot ${kind}"></span>`}
     <button type="button" class="item-text" data-action="edit" data-kind="${kind}" data-id="${safe(item.id)}"><strong>${safe(item.title)}</strong><small>${details}</small></button>
     ${task && item.priority === "high" ? '<span class="priority">High</span>' : ""}
   </div>`;
@@ -995,11 +1007,11 @@ function calendarView() {
         </div>
       </div>
       <div class="cal-grid${layout === "week" ? " week-grid" : ""}" aria-labelledby="period-label">${days.map(day => `<div class="day-heading">${day}</div>`).join("")}${visibleDates.map(value => dateCell(value, today, listForDate(value))).join("")}</div>
-      <div class="legend"><span><i class="dot"></i>Event</span><span><i class="dot task"></i>Task deadline</span></div>
+      <div class="legend"><span><i class="dot"></i>Event</span><span><i class="dot task"></i>Task due</span><span><i class="dot project"></i>Project deadline</span></div>
     </section>`,
     agenda: `<section class="panel" aria-label="Daily agenda" data-panel="agenda">
-        <header class="panel-heading"><div class="panel-title">${panelGrip("agenda")}<div><h2>Agenda</h2><p>${fullDate(selected)}</p></div></div>${iconButton("Add to selected day", "plus", "add-day")}</header>
-        <div class="rail-body">${agenda.length ? agenda.map(item => itemRow(item, item.kind)).join("") : empty("calendar", "Your day is clear", "Add an event or a task for this date.", "add-day", "Add item")}</div>
+        <header class="panel-heading"><div class="panel-title">${panelGrip("agenda")}<div><h2 id="agenda-heading" tabindex="-1">Agenda</h2><p>${fullDate(selected)}</p></div></div>${iconButton("Add to selected day", "plus", "add-day")}</header>
+        <div class="rail-body">${agenda.length ? agenda.map(item => itemRow(item, item.kind)).join("") : empty("calendar", "Your day is clear", "Add an event, task, or project for this date.", "add-day", "Add item")}</div>
       </section>`,
     projects: `<section class="panel" aria-label="Project progress" data-panel="projects">
         <header class="panel-heading"><div class="panel-title">${panelGrip("projects")}<h2>Project progress</h2></div>${iconButton("New project", "plus", "add-project")}</header>
@@ -1110,9 +1122,10 @@ function switchView(next, status = "", project = "") {
 function chooseKind(date) {
   showDialog("Add an item", `<div class="dialog-body">
     <p>${fullDate(date)}</p>
-    <div class="fields">
-      <button type="button" class="button quiet" data-action="create-event" data-date="${date}">${icon("calendar")}Event</button>
-      <button type="button" class="button quiet" data-action="create-task" data-date="${date}">${icon("checklist")}Task</button>
+    <div class="item-choices">
+      <button type="button" class="button" data-action="create-day-item" data-kind="event" data-date="${date}">${icon("calendar")}Event</button>
+      <button type="button" class="button" data-action="create-day-item" data-kind="task" data-date="${date}">${icon("checklist")}Task</button>
+      <button type="button" class="button" data-action="create-day-item" data-kind="project" data-date="${date}">${icon("layers")}Project</button>
     </div></div>`);
 }
 
@@ -1503,8 +1516,7 @@ document.addEventListener("click", async event => {
       movePanel(button.dataset.panelId, Number(button.dataset.index));
       break;
     case "add-day": chooseKind(selected); break;
-    case "create-event": editItem("event", "", { date }); break;
-    case "create-task": editItem("task", "", { date }); break;
+    case "create-day-item": editItem(kind, "", { date }); break;
     case "add-task": editItem("task", "", { projectId: id || taskProject }); break;
     case "add-project": editItem("project"); break;
     case "add-task-column": addTaskColumn(button.form); break;
@@ -1519,8 +1531,13 @@ document.addEventListener("click", async event => {
     case "delete-confirmed": deleteItem(kind, id); break;
     case "project-tasks": switchView("tasks", "", id); break;
     case "day":
-      setDate(date);
+      setDate(date, true);
       focusControl(`.date-button[data-date="${date}"]`);
+      chooseKind(date);
+      break;
+    case "show-day":
+      setDate(date, true);
+      screen.querySelector("#agenda-heading").focus();
       break;
     case "today": setDate(malaysiaDate()); focusControl('[data-action="today"]'); break;
     case "this-week":
@@ -1658,7 +1675,10 @@ dialog.addEventListener("submit", async event => {
   if (!understood(next)) { message("Check the dates and project selection, then try again."); return; }
   if (await saveData(next, id ? "Changes saved." : `${kind[0].toUpperCase() + kind.slice(1)} added.`)) {
     dialog.close();
-    if (view === "calendar" && kind !== "project" && row.date) setDate(row.date);
+    if (view === "calendar" && row.date) {
+      if (row.date !== selected) setDate(row.date);
+      focusControl(`.date-button[data-date="${row.date}"]`);
+    }
   }
 });
 
