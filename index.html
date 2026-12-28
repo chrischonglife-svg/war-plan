@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2f6fc">
-<meta name="description" content="Plan your events and agenda in Weekline.">
-<title>Weekline — Personal Planner</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ba0'/%3E%3Cpath d='M8 10l3 12 5-8 5 8 3-12' stroke='%23d9eaff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="A personal calendar for your events and daily agenda.">
+<title>Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ba0'/%3E%3Cg stroke='%23d9eaff' stroke-width='2' fill='none' stroke-linecap='round'%3E%3Crect x='7' y='8' width='18' height='17' rx='2'/%3E%3Cpath d='M12 6v4m8-4v4M7 13h18m-13 5h2m4 0h2'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light;
@@ -50,8 +50,8 @@ button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; fle
 .button.quiet { background: transparent; color: var(--blue); }
 .button.quiet:hover { background: var(--soft); }
 .button.danger { color: #993b2b; }
-.content { max-width: 1660px; margin: 0 auto; padding: 26px clamp(18px, 3vw, 44px) 36px; }
-.calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 320px); gap: 18px; align-items: start; }
+.content { padding: 22px clamp(12px, 2vw, 36px) 36px; }
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 5px #2547850a; }
 .calendar-toolbar { padding: 16px 17px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .calendar-toolbar h2, .panel-heading h2 { font-size: 1.21rem; line-height: 1.2; letter-spacing: -.032em; }
@@ -61,8 +61,8 @@ button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; fle
 .segmented button[aria-pressed="true"] { border-color: var(--line); background: white; color: var(--blue); box-shadow: 0 1px 2px #233f7812; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .day-heading { text-align: center; color: var(--muted); background: #f0f5fd; border-block: 1px solid var(--line); padding: 8px 2px; font-size: .875rem; font-weight: 640; }
-.cell { position: relative; isolation: isolate; min-width: 0; border-right: 1px solid var(--line); border-top: 1px solid var(--line); min-height: 83px; padding: 4px; background: white; }
-.week-grid .cell { min-height: 225px; }
+.cell { position: relative; isolation: isolate; min-width: 0; border-right: 1px solid var(--line); border-top: 1px solid var(--line); min-height: 150px; padding: 5px; background: white; }
+.week-grid .cell { min-height: clamp(300px, 48vh, 480px); }
 .cell:nth-child(7n) { border-right: 0; }
 .cell.outside { background: #f8faff; }
 .cell.selected { background: #eaf3ff; box-shadow: inset 0 0 0 1.5px #9cbcec; }
@@ -75,7 +75,7 @@ button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; fle
 .date-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; }
 .outside .date-number { color: #5e7190; }
 .date-button[aria-current="date"] .date-number { background: var(--blue); color: white; }
-.entry, .more { position: relative; z-index: 1; }
+.entry { position: relative; z-index: 1; }
 .entry { border: 0; margin-top: 3px; display: flex; align-items: baseline; gap: .35em; width: 100%; overflow: hidden; white-space: nowrap; text-align: left; border-radius: 5px; padding: 3px 5px; font-size: .75rem; font-weight: 650; color: #1a4f9e; background: #e1edff; cursor: grab; touch-action: none; user-select: none; }
 .entry {
   --event-accent: var(--event-colour, var(--event));
@@ -89,7 +89,6 @@ button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; fle
 .entry-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .entry.done { text-decoration: line-through; }
 .entry:hover { filter: brightness(.93); }
-.more { padding: 3px 5px; margin-top: 2px; text-align: left; width: 100%; background: transparent; border: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
 .panel-heading { padding: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .panel-heading p { color: var(--muted); font-size: .875rem; margin-top: 4px; }
 .rail-body { padding: 13px 16px 16px; display: grid; gap: 8px; }
@@ -126,7 +125,7 @@ textarea { resize: vertical; }
 .dialog-body p { line-height: 1.55; color: var(--muted); }
 .toast { position: fixed; right: 18px; bottom: 17px; max-width: min(400px, calc(100% - 36px)); background: var(--blue-dark); color: white; padding: 11px 15px; border-radius: 9px; z-index: 5; box-shadow: 0 3px 13px #172d5160; }
 @media (max-width: 820px) {
-  .calendar-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .calendar-layout { gap: 12px; }
   .timezone { display: none; }
 }
 @media (max-width: 480px) {
@@ -143,7 +142,8 @@ textarea { resize: vertical; }
   .calendar-controls .button { padding-inline: 5px; min-height: 32px; }
   .calendar-controls .button.icon { width: 27px; }
   .segmented button { padding-inline: 4px; }
-  .cell { padding: 2px; min-height: 66px; }
+  .cell { padding: 2px; min-height: 112px; }
+  .week-grid .cell { min-height: 280px; }
   .entry { display: block; padding-inline: 3px; }
   .entry.multi-day { padding-left: 4px; }
   .entry-time, .entry-title { display: block; }
@@ -171,7 +171,7 @@ dialog[aria-busy="true"] form { cursor: progress; }
 </head>
 <body>
 <header class="topbar">
-  <h1 class="brand"><span class="brand-mark" data-icon="brand"></span><span>Weekline</span></h1>
+  <h1 class="brand"><span class="brand-mark" data-icon="calendar"></span><span>Planner</span></h1>
   <div class="top-tools">
     <button type="button" class="button icon" data-action="backup" aria-label="Backup" title="Backup"><span data-icon="archive"></span></button>
     <button type="button" class="button quiet sync-button" data-action="cloud" id="sync-button" aria-label="Supabase sync"><span data-icon="cloud"></span><span id="sync-label">Sync</span></button>
@@ -255,7 +255,7 @@ class SupabasePlanner {
     const body = await response.json().catch(() => null);
     if (!response.ok) {
       if (["PGRST205", "42P01"].includes(body?.code)) {
-        throw new Error("Weekline’s table is missing. Run the setup SQL in this Supabase project, then retry.");
+        throw new Error("The Planner table is missing. Run the setup SQL in this Supabase project, then retry.");
       }
       if (response.status === 401 && !path.startsWith("/auth/")) {
         const error = new Error("Your Supabase session expired. Sign in again from Sync.");
@@ -378,7 +378,6 @@ class SupabasePlanner {
 "use strict";
 
 const icons = {
-  brand: '<path d="m3 6 4 12 5-8 5 8 4-12"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
   cloud: '<path d="M7 18a4 4 0 1 1 .7-7.9 5.5 5.5 0 0 1 10.5.5 3.8 3.8 0 0 1-.2 7.4H7Z"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 4h4"/>',
@@ -714,16 +713,14 @@ function eventSchedule(event) {
 function dateCell(date, today) {
   const entries = listForDate(date);
   const outside = layout === "month" && monthStart(date) !== display;
-  const visible = layout === "month" ? entries.slice(0, 2) : entries;
   return `<div class="cell${outside ? " outside" : ""}${date === selected ? " selected" : ""}" data-calendar-date="${date}">
     <button type="button" class="date-button" data-action="day" data-date="${date}" aria-label="Add an event on ${fullDate(date)}" aria-haspopup="dialog" ${date === today ? 'aria-current="date"' : ""}><span class="date-number">${Number(date.slice(-2))}</span><span class="date-add-icon">${icon("plus")}</span></button>
-    ${visible.map(event => {
+    ${entries.map(event => {
       const time = event.date === date ? event.start : event.endDate === date ? event.end : "";
       const label = `${event.title} · ${eventSchedule(event)}`;
       const span = event.date === event.endDate ? "" : " multi-day";
       return `<button type="button" class="entry${span}${event.status === "done" ? " done" : ""}" style="--event-colour:${eventColour(event)}" data-action="edit" data-id="${safe(event.id)}" data-event-day="${date}" title="${safe(label)}" aria-label="${safe(label)}">${time ? `<time class="entry-time" datetime="${safe(time)}">${safe(time)}</time>` : ""}<span class="entry-title">${safe(event.title)}</span></button>`;
     }).join("")}
-    ${entries.length > visible.length ? `<button type="button" class="more" data-action="show-day" data-date="${date}" aria-label="Show all ${entries.length} events for ${fullDate(date)}">+${entries.length - visible.length} more</button>` : ""}
   </div>`;
 }
 
@@ -766,7 +763,7 @@ function render() {
       <div class="cal-grid${layout === "week" ? " week-grid" : ""}" aria-labelledby="period-label">${days.map(day => `<div class="day-heading">${day}</div>`).join("")}${visibleDates.map(date => dateCell(date, today)).join("")}</div>
     </section>
     <section class="panel" aria-label="Daily agenda">
-      <header class="panel-heading"><div><h2 id="agenda-heading" tabindex="-1">Agenda</h2><p>${fullDate(selected)}</p></div>${iconButton("Add event to selected day", "plus", "new")}</header>
+      <header class="panel-heading"><div><h2>Agenda</h2><p>${fullDate(selected)}</p></div>${iconButton("Add event to selected day", "plus", "new")}</header>
       <div class="rail-body">${agenda.length ? agenda.map(agendaRow).join("") : '<p class="empty">No events for this day.</p>'}</div>
       ${unscheduled.length ? `<details class="unscheduled"${unscheduledOpen ? " open" : ""}>
         <summary>Unscheduled (${unscheduled.length})</summary><div class="rail-body">${unscheduled.map(agendaRow).join("")}</div>
@@ -903,14 +900,14 @@ async function deleteEvent(id) {
 function syncDialog(reconnect = false, creating = false, draft = {}) {
   const form = !cloud || reconnect;
   const current = cloud?.configuration || { ...weeklineSupabase, ...draft };
-  showDialog(creating ? "Create a Weekline account" : "Supabase sync", form ? `<form id="cloud-form" class="edit-form" data-creating="${creating}">
+  showDialog(creating ? "Create a Planner account" : "Supabase sync", form ? `<form id="cloud-form" class="edit-form" data-creating="${creating}">
     <p class="sync-help">${creating ? "Create a login for this Supabase project. If email confirmation is enabled, follow the link Supabase sends and return here to sign in." : "Use the email and password for a user in this Supabase project."} <a href="https://supabase.com/dashboard/project/famawgwpbrpfkkegutll/auth/users" target="_blank" rel="noopener">Manage project users</a></p>
     <p class="sync-help">Run the <a href="data:application/sql;base64,YmVnaW47CgpjcmVhdGUgdGFibGUgaWYgbm90IGV4aXN0cyBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgKAogIHVzZXJfaWQgdXVpZCBwcmltYXJ5IGtleSByZWZlcmVuY2VzIGF1dGgudXNlcnMgKGlkKSBvbiBkZWxldGUgY2FzY2FkZSwKICByZXZpc2lvbiBpbnRlZ2VyIG5vdCBudWxsIGNoZWNrIChyZXZpc2lvbiA+IDApLAogIGRvY3VtZW50IGpzb25iIG5vdCBudWxsIGNoZWNrICgKICAgIGpzb25iX3R5cGVvZihkb2N1bWVudCkgPSAnb2JqZWN0JwogICAgYW5kIGRvY3VtZW50IEA+ICd7InZlcnNpb24iOiAxfSc6Ompzb25iCiAgICBhbmQgY29hbGVzY2UoanNvbmJfdHlwZW9mKGRvY3VtZW50IC0+ICdldmVudHMnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAndGFza3MnKSA9ICdhcnJheScsIGZhbHNlKQogICAgYW5kIGNvYWxlc2NlKGpzb25iX3R5cGVvZihkb2N1bWVudCAtPiAncHJvamVjdHMnKSA9ICdhcnJheScsIGZhbHNlKQogICkKKTsKCmFsdGVyIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBlbmFibGUgcm93IGxldmVsIHNlY3VyaXR5OwpyZXZva2UgYWxsIG9uIHRhYmxlIHB1YmxpYy53ZWVrbGluZV9wbGFubmVycyBmcm9tIHB1YmxpYywgYW5vbiwgYXV0aGVudGljYXRlZDsKZ3JhbnQgc2VsZWN0LCBpbnNlcnQsIHVwZGF0ZSBvbiB0YWJsZSBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMgdG8gYXV0aGVudGljYXRlZDsKCmRyb3AgcG9saWN5IGlmIGV4aXN0cyB3ZWVrbGluZV9yZWFkX293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfcmVhZF9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHNlbGVjdCB0byBhdXRoZW50aWNhdGVkIHVzaW5nICgoc2VsZWN0IGF1dGgudWlkKCkpID0gdXNlcl9pZCk7Cgpkcm9wIHBvbGljeSBpZiBleGlzdHMgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnM7CmNyZWF0ZSBwb2xpY3kgd2Vla2xpbmVfaW5zZXJ0X293biBvbiBwdWJsaWMud2Vla2xpbmVfcGxhbm5lcnMKICBmb3IgaW5zZXJ0IHRvIGF1dGhlbnRpY2F0ZWQgd2l0aCBjaGVjayAoKHNlbGVjdCBhdXRoLnVpZCgpKSA9IHVzZXJfaWQpOwoKZHJvcCBwb2xpY3kgaWYgZXhpc3RzIHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzOwpjcmVhdGUgcG9saWN5IHdlZWtsaW5lX3VwZGF0ZV9vd24gb24gcHVibGljLndlZWtsaW5lX3BsYW5uZXJzCiAgZm9yIHVwZGF0ZSB0byBhdXRoZW50aWNhdGVkCiAgdXNpbmcgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKQogIHdpdGggY2hlY2sgKChzZWxlY3QgYXV0aC51aWQoKSkgPSB1c2VyX2lkKTsKCm5vdGlmeSBwZ3JzdCwgJ3JlbG9hZCBzY2hlbWEnOwpjb21taXQ7Cg==" download="weekline_supabase.sql">Supabase setup SQL</a> once in your project, then sign in with a user from that project.</p>
     <label>Project URL<input name="url" type="url" placeholder="https://your-project.supabase.co" value="${safe(current.url)}" required ${reconnect ? "readonly" : ""}></label>
     <label>Publishable key<input name="key" placeholder="sb_publishable_…" value="${safe(current.key)}" required ${reconnect ? "readonly" : ""}></label>
     <label>Supabase user email<input name="email" type="email" autocomplete="username" value="${safe(cloud?.session.user.email ?? draft.email)}" required></label>
     <label>Supabase user password<input name="password" type="password" autocomplete="${creating ? "new-password" : "current-password"}" required></label>
-    <p class="sync-help">On first connection, Weekline copies this browser’s planner if this Supabase user has no saved planner.</p>
+    <p class="sync-help">On first connection, Planner copies this browser’s calendar if this Supabase user has no saved planner.</p>
     <p class="sync-status" id="cloud-status" role="status">${safe(cloudProblem || cloudNotice)}</p>
     <div class="dialog-actions">
       <button type="button" class="button quiet" data-action="close">Cancel</button>
@@ -948,7 +945,7 @@ async function connectCloud(form) {
     const client = new SupabasePlanner(SupabasePlanner.configuration(draft.url, draft.key));
     if (creating) {
       if (!await client.signUp(draft.email, password)) {
-        cloudNotice = "Check your inbox for the confirmation link, then return to Weekline and sign in.";
+        cloudNotice = "Check your inbox for the confirmation link, then return to Planner and sign in.";
         syncDialog(false, false, draft);
         return;
       }
@@ -1052,7 +1049,7 @@ function exportBackup() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `weekline-backup-${malaysiaDate()}.json`;
+  link.download = `planner-backup-${malaysiaDate()}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   message("Backup downloaded.");
@@ -1072,7 +1069,7 @@ importFile.addEventListener("change", async () => {
       <div class="dialog-actions"><button type="button" class="button quiet" data-action="close">Cancel</button><button type="button" class="button primary" data-action="restore">Restore backup</button></div>
     </div>`);
   } catch {
-    message("Could not read this file as a Weekline backup.");
+    message("Could not read this file as a Planner backup.");
   }
 });
 
@@ -1200,10 +1197,6 @@ document.addEventListener("click", async event => {
       setDate(date, true);
       focusControl(`.date-button[data-date="${date}"]`);
       editEvent();
-      break;
-    case "show-day":
-      setDate(date, true);
-      screen.querySelector("#agenda-heading").focus();
       break;
     case "today": setDate(malaysiaDate()); focusControl('[data-action="today"]'); break;
     case "layout":
