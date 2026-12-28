@@ -851,9 +851,11 @@ function editEvent(id = "", date = selected, draft = null) {
   const event = data.events.find(item => item.id === id);
   if (id && !event) return;
   const row = draft ?? event ?? { date, endDate: date };
+  const isCopy = !id && draft !== null;
+  const heading = isCopy ? "Duplicate event" : id ? "Edit event" : "New event";
   const expanded = row.location || row.status && row.status !== "todo" || row.priority && row.priority !== "normal"
     || Object.keys(row.customFields ?? {}).length || Object.keys(row).some(key => key.startsWith("custom-"));
-  showDialog(id ? "Edit event" : "New event", `<form class="edit-form" id="edit-form" data-id="${safe(id)}" data-start-date="${safe(row.date)}">
+  showDialog(heading, `<form class="edit-form" id="edit-form" data-id="${safe(id)}" data-start-date="${safe(row.date)}">
     <div class="event-heading-fields">
       <label>Title<input name="title" value="${safe(row.title)}" required maxlength="120" autofocus></label>
       <label>Colour<input type="color" name="eventColor" value="${eventColour(row)}"></label>
@@ -874,8 +876,9 @@ function editEvent(id = "", date = selected, draft = null) {
       </div>
     </details>
     <div class="dialog-actions">
-      ${id ? `<button type="button" class="button danger" data-action="delete" data-id="${safe(id)}">Delete</button>` : ""}
-      <button type="button" class="button quiet" data-action="close">Cancel</button><button type="submit" class="button primary">Save event</button>
+      ${id ? `<button type="button" class="button danger" data-action="delete" data-id="${safe(id)}">Delete</button>
+      <button type="button" class="button" data-action="duplicate-event">Duplicate</button>` : ""}
+      <button type="button" class="button quiet" data-action="close">Cancel</button><button type="submit" class="button primary">${isCopy ? "Save copy" : "Save event"}</button>
     </div>
   </form>`);
 }
@@ -1190,6 +1193,11 @@ document.addEventListener("click", async event => {
       dialog.querySelector('[data-action="add-custom-column"]')?.focus();
       break;
     case "edit": editEvent(id); break;
+    case "duplicate-event": {
+      const draft = Object.fromEntries(new FormData(button.form));
+      editEvent("", selected, draft);
+      break;
+    }
     case "edit-back": editEvent(id, selected, deletionDraft); break;
     case "delete": confirmDelete(id); break;
     case "delete-confirmed": await deleteEvent(id); break;
