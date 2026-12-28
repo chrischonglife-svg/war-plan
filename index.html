@@ -51,26 +51,54 @@ button svg, [data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; fle
 .button.quiet:hover { background: var(--soft); }
 .button.danger { color: #993b2b; }
 .content { max-width: 1660px; margin: 0 auto; padding: 26px clamp(18px, 3vw, 44px) 36px; }
-.panel { grid-column: 1 / -1; }
-.panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.button.panel-grip { cursor: grab; touch-action: none; color: var(--muted); }
-.button.panel-grip:active, .is-reordering, .is-reordering * { cursor: grabbing; }
-.is-reordering { user-select: none; }
-.panel.reorder-source { opacity: .68; }
-.panel.reorder-target { outline: 3px solid var(--event); outline-offset: 3px; }
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 320px); gap: 18px; align-items: start; }
 .panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 5px #2547850a; }
 .calendar-toolbar { padding: 16px 17px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .calendar-toolbar h2, .panel-heading h2 { font-size: 1.21rem; line-height: 1.2; letter-spacing: -.032em; }
-.calendar-controls, .segmented, .panel-heading { padding: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.calendar-controls, .segmented { display: flex; align-items: center; gap: 5px; }
+.segmented { background: #edf3fc; border-radius: 9px; padding: 3px; }
+.segmented button { border: 1px solid transparent; color: var(--muted); background: transparent; border-radius: 7px; font-size: .875rem; padding: 5px 9px; font-weight: 620; }
+.segmented button[aria-pressed="true"] { border-color: var(--line); background: white; color: var(--blue); box-shadow: 0 1px 2px #233f7812; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day-heading { text-align: center; color: var(--muted); background: #f0f5fd; border-block: 1px solid var(--line); padding: 8px 2px; font-size: .875rem; font-weight: 640; }
+.cell { position: relative; isolation: isolate; min-width: 0; border-right: 1px solid var(--line); border-top: 1px solid var(--line); min-height: 83px; padding: 4px; background: white; }
+.week-grid .cell { min-height: 225px; }
+.cell:nth-child(7n) { border-right: 0; }
+.cell.outside { background: #f8faff; }
+.cell.selected { background: #eaf3ff; box-shadow: inset 0 0 0 1.5px #9cbcec; }
+.cell.drop-target { background: #d9eaff; box-shadow: inset 0 0 0 2px var(--blue); }
+.date-button { width: 100%; border: 0; padding: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: space-between; border-radius: 7px; min-height: 28px; font-weight: 650; font-size: .875rem; }
+.date-button:hover { background: #e2edff; }
+.date-button::after { content: ""; position: absolute; inset: 0; }
+.date-add-icon { color: var(--blue); margin-right: 2px; }
+.date-add-icon svg { width: .8rem; height: .8rem; }
+.date-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; }
+.outside .date-number { color: #5e7190; }
+.date-button[aria-current="date"] .date-number { background: var(--blue); color: white; }
+.entry, .more { position: relative; z-index: 1; }
+.entry { border: 0; margin-top: 3px; display: flex; align-items: baseline; gap: .35em; width: 100%; overflow: hidden; white-space: nowrap; text-align: left; border-radius: 5px; padding: 3px 5px; font-size: .75rem; font-weight: 650; color: #1a4f9e; background: #e1edff; cursor: grab; touch-action: none; user-select: none; }
+.entry {
+  --event-accent: var(--event-colour, var(--event));
+  color: #162b49;
+  background: color-mix(in srgb, var(--event-accent) 16%, white);
+  box-shadow: inset 2px 0 var(--event-accent);
+}
+.entry.multi-day { box-shadow: inset 3px 0 var(--event-accent); padding-left: 7px; }
+.entry.drag-source { opacity: .48; cursor: grabbing; }
+.entry-time { flex: none; font-variant-numeric: tabular-nums; }
+.entry-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.entry.done { text-decoration: line-through; }
+.entry:hover { filter: brightness(.93); }
+.more { padding: 3px 5px; margin-top: 2px; text-align: left; width: 100%; background: transparent; border: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.panel-heading { padding: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .panel-heading p { color: var(--muted); font-size: .875rem; margin-top: 4px; }
 .rail-body { padding: 13px 16px 16px; display: grid; gap: 8px; }
 .empty { padding: 10px 0; color: var(--muted); font-size: .875rem; }
 .unscheduled { border-top: 1px solid var(--line); }
 summary { color: var(--blue); cursor: pointer; font-weight: 650; font-size: .875rem; }
 .unscheduled summary { padding: 14px 16px; }
-.item-row { display: flex; align-items: center; gap: 9px; padding: 8px; background: #f4f8ff; border-radius: 8px; min-width: 0; }
-.item-row:hover { background: #edf4ff; }
+.item-row { display: flex; align-items: center; gap: 9px; padding: 8px; background: #f4f8ff; border-inline-start: 3px solid var(--event-colour, var(--event)); border-radius: 8px; min-width: 0; }
+.item-row:hover { background: color-mix(in srgb, var(--event-colour, var(--event)) 10%, white); }
 .item-text { border: 0; background: transparent; padding: 0; text-align: left; color: var(--ink); flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item-text strong { display: block; font-size: .91rem; font-weight: 680; }
 .item-text small { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.35; margin-top: 3px; }
@@ -86,6 +114,8 @@ dialog::backdrop { background: #172d51a3; }
 .edit-form, .dialog-body { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; color: var(--ink); font-weight: 650; font-size: .875rem; min-width: 0; }
 input:not([type="file"]), select, textarea { width: 100%; min-height: 40px; padding: 7px 9px; background: #f7faff; color: var(--ink); border: 1px solid #cfddf0; border-radius: 8px; }
+.event-heading-fields { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 9px; }
+.event-heading-fields input[type="color"] { padding: 4px; cursor: pointer; }
 select { appearance: none; padding-right: 29px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%234d607a' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
 textarea { resize: vertical; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -119,6 +149,9 @@ textarea { resize: vertical; }
   .entry-time, .entry-title { display: block; }
   .entry-time { font-size: .6875rem; }
   .day-heading { font-size: .8rem; }
+}
+@media (max-width: 360px) {
+  .top-tools > .button:not(.icon) > [data-icon] { display: none; }
 }
 
 .sync-button.has-error { color: #9b3c28; }
@@ -369,6 +402,7 @@ const storageKey = "weekline.planner.v1";
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const statuses = { todo: "To do", doing: "In progress", done: "Done" };
 const priorities = { normal: "Normal", high: "High", low: "Low" };
+const defaultEventColour = "#296ccb";
 const plannerLists = ["events", "taskColumns", "projectPeople"];
 // The empty legacy arrays preserve compatibility with the existing Supabase table.
 const clean = { version: 1, events: [], tasks: [], projects: [], taskColumns: [], projectPeople: [] };
@@ -408,6 +442,8 @@ const isDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(
 const isTime = value => typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 const isTitle = value => typeof value === "string" && value.trim().length > 0 && value.length <= 120;
 const isNotes = value => typeof value === "string" && value.length <= 2000;
+const isEventColour = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+const eventColour = event => isEventColour(event.eventColor) ? event.eventColor : defaultEventColour;
 const has = (map, value) => Object.hasOwn(map, value);
 const optionId = value => typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 const optionNameKey = name => name.trim().toLowerCase();
@@ -443,6 +479,7 @@ function understood(document) {
   return events.every(event => typeof event.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(event.id)
     && isTitle(event.title) && isNotes(event.notes) && validSchedule(event)
     && typeof event.location === "string" && event.location.length <= 200
+    && (event.eventColor === undefined || isEventColour(event.eventColor))
     && (event.status === undefined || has(statuses, event.status))
     && (event.priority === undefined || has(priorities, event.priority)))
     && new Set(events.map(event => event.id)).size === events.length
@@ -684,7 +721,7 @@ function dateCell(date, today) {
       const time = event.date === date ? event.start : event.endDate === date ? event.end : "";
       const label = `${event.title} · ${eventSchedule(event)}`;
       const span = event.date === event.endDate ? "" : " multi-day";
-      return `<button type="button" class="entry${span}${event.status === "done" ? " done" : ""}" data-action="edit" data-id="${safe(event.id)}" data-event-day="${date}" title="${safe(label)}" aria-label="${safe(label)}">${time ? `<time class="entry-time" datetime="${safe(time)}">${safe(time)}</time>` : ""}<span class="entry-title">${safe(event.title)}</span></button>`;
+      return `<button type="button" class="entry${span}${event.status === "done" ? " done" : ""}" style="--event-colour:${eventColour(event)}" data-action="edit" data-id="${safe(event.id)}" data-event-day="${date}" title="${safe(label)}" aria-label="${safe(label)}">${time ? `<time class="entry-time" datetime="${safe(time)}">${safe(time)}</time>` : ""}<span class="entry-title">${safe(event.title)}</span></button>`;
     }).join("")}
     ${entries.length > visible.length ? `<button type="button" class="more" data-action="show-day" data-date="${date}" aria-label="Show all ${entries.length} events for ${fullDate(date)}">+${entries.length - visible.length} more</button>` : ""}
   </div>`;
@@ -693,7 +730,7 @@ function dateCell(date, today) {
 function agendaRow(event) {
   const done = event.status === "done";
   const details = [eventSchedule(event), event.location].filter(Boolean).map(safe).join(" · ");
-  return `<div class="item-row${done ? " is-done" : ""}">
+  return `<div class="item-row${done ? " is-done" : ""}" style="--event-colour:${eventColour(event)}">
     <button type="button" class="check" data-action="toggle-event" data-id="${safe(event.id)}" aria-pressed="${done}" aria-label="${done ? "Reopen" : "Complete"} ${safe(event.title)}">${done ? icon("check") : ""}</button>
     <button type="button" class="item-text" data-action="edit" data-id="${safe(event.id)}"><strong>${safe(event.title)}</strong><small>${details}</small></button>
     ${event.priority === "high" ? '<span class="priority">High</span>' : ""}
@@ -820,7 +857,10 @@ function editEvent(id = "", date = selected, draft = null) {
   const expanded = row.location || row.status && row.status !== "todo" || row.priority && row.priority !== "normal"
     || Object.keys(row.customFields ?? {}).length || Object.keys(row).some(key => key.startsWith("custom-"));
   showDialog(id ? "Edit event" : "New event", `<form class="edit-form" id="edit-form" data-id="${safe(id)}" data-start-date="${safe(row.date)}">
-    <label>Title<input name="title" value="${safe(row.title)}" required maxlength="120" autofocus></label>
+    <div class="event-heading-fields">
+      <label>Title<input name="title" value="${safe(row.title)}" required maxlength="120" autofocus></label>
+      <label>Colour<input type="color" name="eventColor" value="${eventColour(row)}"></label>
+    </div>
     <div class="fields">
       <label>Start date<input type="date" name="date" value="${safe(row.date)}" required></label>
       <label>End date<input type="date" name="endDate" value="${safe(row.endDate)}" min="${safe(row.date)}" required></label>
@@ -1221,7 +1261,7 @@ dialog.addEventListener("input", event => {
     form.dataset.startDate = date.value;
   }
   if (["date", "endDate", "start", "end"].includes(field.name)) end.setCustomValidity("");
-  if (field.name === "title") field.setCustomValidity("");
+  if (field.name === "title" || field.name === "eventColor") field.setCustomValidity("");
   if (field.name.startsWith("custom-name-")) {
     form.querySelectorAll('input[name^="custom-name-"]').forEach(input => input.setCustomValidity(""));
   }
@@ -1245,6 +1285,11 @@ dialog.addEventListener("submit", async event => {
   if (!values.title.trim()) {
     form.elements.title.setCustomValidity("Enter a title.");
     form.elements.title.reportValidity();
+    return;
+  }
+  if (!isEventColour(values.eventColor)) {
+    form.elements.eventColor.setCustomValidity("Choose a colour or enter a six-digit hex colour.");
+    form.elements.eventColor.reportValidity();
     return;
   }
   if (values.end && (!values.start || (values.date === values.endDate && values.end < values.start))) {
